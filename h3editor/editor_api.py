@@ -37,10 +37,53 @@ PACK_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(PACK_ROOT, "editor")
 
 
+def configured_root():
+    """Where the project data lives: H3TAKE_ROOT, else the root saved in the editor's settings, else
+    output/h3take_projects. A relative path sits under the output folder."""
+    found = (os.environ.get("H3TAKE_ROOT") or str(read_settings().get("root") or "")).strip()
+    if not found:
+        return os.path.join(folder_paths.get_output_directory(), store.ROOT)
+    if not os.path.isabs(found):
+        found = os.path.join(folder_paths.get_output_directory(), found)
+    return os.path.normpath(found)
+
+
 def root():
-    path = os.path.join(folder_paths.get_output_directory(), store.ROOT)
-    os.makedirs(path, exist_ok=True)
-    return path
+    base = folder_paths.get_output_directory()
+    link = os.path.join(base, store.ROOT)
+    target = configured_root()
+    if os.path.normcase(os.path.normpath(target)) == os.path.normcase(os.path.normpath(link)):
+        os.makedirs(link, exist_ok=True)
+        return link
+    if os.path.islink(link):
+        os.makedirs(target, exist_ok=True)
+        if not os.path.samefile(link, target):
+            os.unlink(link)
+            link_root(target, link)
+        return link
+    if os.path.isdir(link):
+        # The first render under a moved root: the old folder's data moves into it, and the folder becomes a link.
+        inside = os.path.normcase(os.path.normpath(link)) + os.sep
+        if os.path.normcase(os.path.normpath(target)).startswith(inside):
+            raise web.HTTPInternalServerError(text="the root %s sits inside %s" % (target, link))
+        os.makedirs(target, exist_ok=True)
+        for name in os.listdir(link):
+            shutil.move(os.path.join(link, name), os.path.join(target, name))
+        os.rmdir(link)
+    else:
+        os.makedirs(target, exist_ok=True)
+    link_root(target, link)
+    return link
+
+
+def link_root(target, link):
+    """Point output/h3take_projects at target: a directory symlink, or a junction where symlinks need admin."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+    except OSError:
+        made = subprocess.run(["cmd", "/c", "mklink", "/J", link, target], capture_output=True)
+        if made.returncode != 0:
+            raise web.HTTPInternalServerError(text="could not link %s to %s: %s" % (link, target, made.stdout.strip()))
 
 
 def project_file(name):
@@ -124,9 +167,12 @@ def refused(message, status=400, **extra):
 
 
 def output_path(subfolder, filename):
-    base = os.path.realpath(folder_paths.get_output_directory())
-    path = os.path.realpath(os.path.join(base, subfolder or "", os.path.basename(filename)))
-    if not path.startswith(base + os.sep):
+    # Lexical, not realpath: the root may be a link out of the output folder, and resolving it would
+    # put every file outside the base. normpath still catches ../ escapes; a symlink inside the output
+    # folder is the only way past this check, and reaching it already means write access to the folder.
+    base = folder_paths.get_output_directory()
+    path = os.path.normpath(os.path.join(base, subfolder or "", os.path.basename(filename)))
+    if not path.startswith(os.path.normpath(base) + os.sep):
         raise web.HTTPBadRequest(text="that file is outside the output folder")
     return path
 
@@ -1739,7 +1785,9 @@ def gemini_key():
 
 def settings_reply():
     saved = bool(str(read_settings().get("gemini_key") or "").strip())
-    return {"gemini": {"set": bool(gemini_key()), "source": "saved" if saved else "environment" if gemini_key() else None}}
+    default = os.path.join(folder_paths.get_output_directory(), store.ROOT)
+    return {"gemini": {"set": bool(gemini_key()), "source": "saved" if saved else "environment" if gemini_key() else None},
+            "root": {"path": configured_root(), "custom": os.path.normcase(os.path.normpath(configured_root())) != os.path.normcase(os.path.normpath(default))}}
 
 
 async def settings(request):
@@ -1748,18 +1796,31 @@ async def settings(request):
 
 
 async def save_settings(request):
-    """Save or clear the Gemini key: {"gemini_key": "..."}, empty to clear."""
+    """Save settings: {"gemini_key": "..."} and/or {"root": "..."}; empty text removes a setting."""
     body = await request.json()
-    if not isinstance(body, dict) or not isinstance(body.get("gemini_key"), str):
-        return refused("send gemini_key, the key as text, or empty text to remove it")
-    key = body["gemini_key"].strip()
-    if len(key) > 400 or any(ch.isspace() for ch in key):
-        return refused("that does not look like an API key")
+    if not isinstance(body, dict):
+        return refused("send an object of settings")
     found = read_settings()
-    if key:
-        found["gemini_key"] = key
-    else:
-        found.pop("gemini_key", None)
+    if "gemini_key" in body:
+        if not isinstance(body["gemini_key"], str):
+            return refused("send gemini_key, the key as text, or empty text to remove it")
+        key = body["gemini_key"].strip()
+        if len(key) > 400 or any(ch.isspace() for ch in key):
+            return refused("that does not look like an API key")
+        if key:
+            found["gemini_key"] = key
+        else:
+            found.pop("gemini_key", None)
+    if "root" in body:
+        if not isinstance(body["root"], str):
+            return refused("send root, the folder as text, or empty text for the default")
+        root = body["root"].strip()
+        if len(root) > 500 or any(ch < "\x20" for ch in root):
+            return refused("that does not look like a folder path")
+        if root:
+            found["root"] = root
+        else:
+            found.pop("root", None)
     path = settings_file()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     write_json(path, found)
@@ -3160,10 +3221,10 @@ def detect_motion_style(character):
 
 
 def _output_rel_path(rel_file):
-    base = os.path.realpath(folder_paths.get_output_directory())
+    base = folder_paths.get_output_directory()
     rel = str(rel_file or "").replace("\\", "/").lstrip("/")
-    path = os.path.realpath(os.path.join(base, *rel.split("/")))
-    if not path.startswith(base + os.sep):
+    path = os.path.normpath(os.path.join(base, *rel.split("/")))
+    if not path.startswith(os.path.normpath(base) + os.sep):
         raise web.HTTPBadRequest(text="that file is outside the output folder")
     return path
 
@@ -3762,9 +3823,9 @@ def source_path(where, subfolder, filename):
         raise ValueError("source folder is input or output")
     if not filename:
         raise ValueError("name the file to import")
-    base = os.path.realpath(folder_paths.get_input_directory() if where == "input" else folder_paths.get_output_directory())
-    path = os.path.realpath(os.path.join(base, subfolder or "", filename))
-    if not path.startswith(base + os.sep) or not os.path.isfile(path):
+    base = folder_paths.get_input_directory() if where == "input" else folder_paths.get_output_directory()
+    path = os.path.normpath(os.path.join(base, subfolder or "", filename))
+    if not path.startswith(os.path.normpath(base) + os.sep) or not os.path.isfile(path):
         raise ValueError("there is no %s in the %s folder" % (os.path.join(subfolder or "", filename), where))
     return path
 
@@ -4076,7 +4137,7 @@ def _project_rel_path(folder, abs_path):
 
 def _safe_project_file(folder, rel_file):
     real = _output_rel_path(rel_file)
-    proj = os.path.realpath(_project_folder_path(folder))
+    proj = os.path.normpath(_project_folder_path(folder))
     if not real.startswith(proj + os.sep):
         raise web.HTTPForbidden(text="path outside project")
     return real
