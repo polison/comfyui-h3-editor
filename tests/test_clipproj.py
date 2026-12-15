@@ -8,7 +8,7 @@ try:
     import torch
     from safetensors.torch import save_file
 
-    from h3_editor import clipproj
+    from h3editor import clipproj
 except ImportError:
     torch = None
 

@@ -1,6 +1,6 @@
 """Exercise editor context menus, timeline edits, and viewer controls on a running QA server.
 
-Run python tests/browser_context.py http://127.0.0.1:8188/h3take --channel msedge
+Run python tests/browser_context.py http://127.0.0.1:8188/h3editor --channel msedge
 with Playwright installed. The fixture uses a new, disposable project.
 """
 
@@ -379,7 +379,7 @@ def exercise_sprite_animation(page, project_url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("url", help="QA server URL ending in /h3take")
+    parser.add_argument("url", help="QA server URL ending in /h3editor")
     parser.add_argument("--channel", help="Installed Chromium browser channel, for example msedge")
     args = parser.parse_args()
     base = args.url.rstrip("/")

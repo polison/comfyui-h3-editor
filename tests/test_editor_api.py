@@ -12,8 +12,8 @@ import types
 import unittest
 from unittest import mock
 
-from h3_editor import fetch
-from h3_editor import project as store
+from h3editor import fetch
+from h3editor import project as store
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -40,9 +40,9 @@ def _load_editor_api(models_dir, output_dir, node_mappings=None, file_lists=None
     comfy_nodes = types.ModuleType("nodes")
     comfy_nodes.NODE_CLASS_MAPPINGS = dict(node_mappings or {})
 
-    # Wire a lightweight package pointing at h3_editor/ so editor_api's relative imports resolve cleanly.
+    # Wire a lightweight package pointing at h3editor/ so editor_api's relative imports resolve cleanly.
     pkg = types.ModuleType(pkg_name)
-    pkg.__path__ = [str(REPO_ROOT / "h3_editor")]
+    pkg.__path__ = [str(REPO_ROOT / "h3editor")]
     patched = {
         "folder_paths": folder_paths,
         "nodes": comfy_nodes,
@@ -51,10 +51,10 @@ def _load_editor_api(models_dir, output_dir, node_mappings=None, file_lists=None
         f"{pkg_name}.project": store,
     }
     for sub in ("archive", "cuts", "listen", "lips", "scene", "detail", "media", "vosr2", "looks", "patches", "policy", "hybrid"):
-        patched[f"{pkg_name}.{sub}"] = importlib.import_module(f"h3_editor.{sub}")
+        patched[f"{pkg_name}.{sub}"] = importlib.import_module(f"h3editor.{sub}")
 
     with mock.patch.dict(sys.modules, patched):
-        spec = importlib.util.spec_from_file_location(f"{pkg_name}.editor_api", REPO_ROOT / "h3_editor" / "editor_api.py")
+        spec = importlib.util.spec_from_file_location(f"{pkg_name}.editor_api", REPO_ROOT / "h3editor" / "editor_api.py")
         mod = importlib.util.module_from_spec(spec)
         sys.modules[f"{pkg_name}.editor_api"] = mod
         spec.loader.exec_module(mod)
@@ -111,9 +111,9 @@ class MotionApiRoutesTest(unittest.IsolatedAsyncioTestCase):
     async def test_motion_setup_get_download_and_cancel_routes(self):
         # Routes are registered
         route_paths = {(m, p) for m, p, _ in self.api.ROUTES}
-        self.assertIn(("GET", "/h3take/api/models/motion"), route_paths)
-        self.assertIn(("POST", "/h3take/api/models/motion/download"), route_paths)
-        self.assertIn(("POST", "/h3take/api/models/motion/cancel"), route_paths)
+        self.assertIn(("GET", "/h3editor/api/models/motion"), route_paths)
+        self.assertIn(("POST", "/h3editor/api/models/motion/download"), route_paths)
+        self.assertIn(("POST", "/h3editor/api/models/motion/cancel"), route_paths)
 
         with self._run_with_stubs():
             resp = await self.api.motion_model_setup(_FakeRequest())

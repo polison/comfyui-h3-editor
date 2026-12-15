@@ -208,7 +208,7 @@ function toast(message, bad = false, action = null) {
 const undoAction = { label: "Undo", run: () => restore(undo, redo) };
 
 async function api(path, options) {
-  const response = await fetch("/h3take/api" + path, options);
+  const response = await fetch("/h3editor/api" + path, options);
   if (!response.ok) {
     const text = await response.text();
     let message = text;
@@ -1256,7 +1256,7 @@ function refmodFolder(file) {
 function refmodPreviewUrl(file) {
   const rev = file && state.refmods?.previews?.[file];
   if (!rev) return null;
-  return "/h3take/api/refmods/preview?file=" + encodeURIComponent(file) + "&v=" + encodeURIComponent(rev);
+  return "/h3editor/api/refmods/preview?file=" + encodeURIComponent(file) + "&v=" + encodeURIComponent(rev);
 }
 
 function uniqueCastName(base) {
@@ -11032,7 +11032,7 @@ async function renderEffectTake(id, claimed = null) {
     let batch = [];
     const send = async () => {
       if (!batch.length) return;
-      const response = await fetch("/h3take/api" + path + "/frames?job=" + job, { method: "POST", body: new Blob(batch) });
+      const response = await fetch("/h3editor/api" + path + "/frames?job=" + job, { method: "POST", body: new Blob(batch) });
       if (!response.ok) throw new Error((await response.text()) || "The server refused the frames.");
       batch = [];
     };
@@ -15062,7 +15062,7 @@ $("projectDownload").addEventListener("click", async () => {
     try { localStorage.setItem("h3take.packLevel", keep); } catch (_) {}
     // The browser downloads it: the server makes the zip first, so a large project takes a moment to start.
     const link = document.createElement("a");
-    link.href = "/h3take/api/project/" + encodeURIComponent(state.folder) + "/archive?keep=" + keep;
+    link.href = "/h3editor/api/project/" + encodeURIComponent(state.folder) + "/archive?keep=" + keep;
     link.download = "";
     document.body.append(link);
     link.click();
@@ -15100,7 +15100,7 @@ $("projectOpen").addEventListener("click", async () => {
   };
   // Sent as the body, as it is: the server writes it to disk as it arrives, whatever its size.
   const request = new XMLHttpRequest();
-  request.open("POST", "/h3take/api/projects/open?client=" + encodeURIComponent(clientId));
+  request.open("POST", "/h3editor/api/projects/open?client=" + encodeURIComponent(clientId));
   request.setRequestHeader("Content-Type", "application/zip");
   request.upload.onprogress = (event) => {
     if (!event.lengthComputable) return;
@@ -16616,7 +16616,7 @@ const spritesRoom = installSprites({
     const folder = state.folder;
     await flush();
     if (folder !== state.folder) return;
-    const response = await fetch("/h3take/api/project/" + encodeURIComponent(folder) + "/sprite-atlas", {
+    const response = await fetch("/h3editor/api/project/" + encodeURIComponent(folder) + "/sprite-atlas", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(options),
     });
     if (!response.ok) throw new Error((await response.json()).error || "Could not export sprites");

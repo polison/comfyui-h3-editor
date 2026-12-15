@@ -1,6 +1,6 @@
 """Reload this pack in a running ComfyUI. Loaded only when a dev.enable file sits beside it.
 
-POST /h3take/reload re-imports the pack and swaps its node classes. Models stay
+POST /h3editor/reload re-imports the pack and swaps its node classes. Models stay
 loaded. It also resets ComfyUI's execution caches, because those hold instances
 of the old classes. Refresh the browser afterwards to pick up changed inputs and JS.
 """
@@ -25,7 +25,7 @@ def install(package):
 
     server = PromptServer.instance
 
-    @server.routes.post("/h3take/reload")
+    @server.routes.post("/h3editor/reload")
     async def reload_pack(request):
         if server.prompt_queue.get_tasks_remaining() > 0:
             return web.json_response({"reloaded": False, "reason": "a prompt is running"}, status=409)

@@ -1,7 +1,7 @@
 import unittest
 
-from h3_editor import judge
-from h3_editor.project import add_effect, accept_effect_take, export_command, new_project, slice_project
+from h3editor import judge
+from h3editor.project import add_effect, accept_effect_take, export_command, new_project, slice_project
 
 
 def cut():

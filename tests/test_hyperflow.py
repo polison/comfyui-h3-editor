@@ -14,7 +14,7 @@ try:
     from safetensors.torch import save_file
     from torch import nn
 
-    from h3_editor import hyperflow
+    from h3editor import hyperflow
 except ImportError:
     hyperflow = None
 
@@ -22,8 +22,8 @@ try:
     import gguf
     import numpy as np
 
-    from h3_editor import ggml_dequant
-    from h3_editor import ggml_ops
+    from h3editor import ggml_dequant
+    from h3editor import ggml_ops
 except ImportError:
     gguf = None
 

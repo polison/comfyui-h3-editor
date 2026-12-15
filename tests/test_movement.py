@@ -4,7 +4,7 @@ import unittest
 
 try:
     import numpy as np
-    from h3_editor import cuts
+    from h3editor import cuts
 except ImportError:
     np = None
 

@@ -21,7 +21,7 @@ def main():
 
     def request(path, data=None):
         body = None if data is None else json.dumps(data).encode()
-        req = urllib.request.Request(args.url + "/h3take/api" + path, data=body, headers={"Content-Type": "application/json"})
+        req = urllib.request.Request(args.url + "/h3editor/api" + path, data=body, headers={"Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=45) as response:
                 return json.load(response)
@@ -29,7 +29,7 @@ def main():
             raise RuntimeError(error.read().decode()) from error
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from h3_editor.project import snap_frames
+    from h3editor.project import snap_frames
     end = snap_frames(args.seconds) - 1
     a = "Monochrome graphite pencil drawing on white paper, visible crosshatching, flat hand-drawn illustration, black and white only"
     b = "Vivid colorful three-dimensional clay animation, sculpted plasticine texture, saturated orange and blue, miniature studio lighting"

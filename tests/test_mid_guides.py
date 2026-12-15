@@ -1,7 +1,7 @@
 import copy
 import unittest
 
-from h3_editor import project
+from h3editor import project
 
 
 def guide(frame, file="pose.png"):

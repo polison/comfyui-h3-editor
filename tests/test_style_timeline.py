@@ -3,8 +3,8 @@ import types
 import unittest
 from unittest import mock
 
-from h3_editor import project
-from h3_editor import style_timeline as styles
+from h3editor import project
+from h3editor import style_timeline as styles
 
 try:
     import torch

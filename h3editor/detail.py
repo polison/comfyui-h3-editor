@@ -16,7 +16,7 @@ are skipped: there is no detail to lose.
 
 The editor uses the same measure on a timeline: clip_fine() gives one number for the part of a take a clip shows, at
 the size of the cut, and soft_clips() says which clips sit well under the rest of the cut.
-GET /h3take/api/project/{name}/detail returns them.
+GET /h3editor/api/project/{name}/detail returns them.
 
 A shot made of a take and its extensions can also drift: on some models every extension comes out a little harsher
 than the frames it carried on from, with more shine and deeper lines on a face, and after two or three the shot no

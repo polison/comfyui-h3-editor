@@ -8,7 +8,7 @@ import unittest
 try:
     import cv2
     import numpy as np
-    from h3_editor import scene
+    from h3editor import scene
 except ImportError:
     np = None
 

@@ -1,6 +1,6 @@
 # H3 Editor API reference
 
-All routes are under `http://<comfyui>/h3take/api`. `{name}` is the project's folder
+All routes are under `http://<comfyui>/h3editor/api`. `{name}` is the project's folder
 name, as `create` prints it: letters, numbers, `_` and `-`. Bodies and replies are JSON,
 except the two uploads.
 
@@ -674,17 +674,17 @@ Cast members and their additional `pictures` accept an optional `view` tag (`"fr
 
 The default sprite model is the first installed of HyperFlow H3 Flash and H3 Turbo, then the project profile. An explicit shot profile or pinned project checkpoint still applies. The completed take’s `sprite` object gives `illustrated` and `indexed` PNG filenames in the take’s subfolder, tile size (`tile` and `tile_size`), pivot, playback fps, pose count, `frame_cache` (lossless RGBA frames directory) and extraction layout. Play cells from left to right at the reported `fps`. The original rate is 6 for planted idles, 12 for jogs and variable for named gestures. An idle strip bakes in the return without doubling the endpoints. Seven sampled poses produce twelve PNG cells. `source_poses` counts the sampled poses and `poses` counts the exported cells. The output `cutout` field identifies the method used for that take.
 
-Send `POST /h3take/api/project/{name}/sprite-export` with `{"clip":"<clip id>","take":"<take id>","tile":160}` (or `"tile_size":[144,176]`) to export an existing take at any even size in `32..512` px per cell. Omit `fps` for the original rate or include `"fps":24` for intermediate source frames at 24 fps. When the take has a lossless `frame_cache`, re-export runs directly from cached RGBA frames without re-decoding video or re-running ComfyUI. The indexed strip uses up to 15 opaque colors and a transparent palette entry. Finish the chosen draft through the usual `quality: "finish"` route to refine using its saved latent and extraction layout.
+Send `POST /h3editor/api/project/{name}/sprite-export` with `{"clip":"<clip id>","take":"<take id>","tile":160}` (or `"tile_size":[144,176]`) to export an existing take at any even size in `32..512` px per cell. Omit `fps` for the original rate or include `"fps":24` for intermediate source frames at 24 fps. When the take has a lossless `frame_cache`, re-export runs directly from cached RGBA frames without re-decoding video or re-running ComfyUI. The indexed strip uses up to 15 opaque colors and a transparent palette entry. Finish the chosen draft through the usual `quality: "finish"` route to refine using its saved latent and extraction layout.
 
-Send `POST /h3take/api/project/{name}/sprite-self-pin` with `{"clip":"<clip id>","take":"<take id>"}` (and optional integer `"stride"` in `4..36` or `"frame"`) to select a clean non-edge-touching stride-phase frame from the take's lossless cache (or video) and save it as a project asset. The response returns `{"file","subfolder","stride","frame","pins"}` ready to write into `clip.sprite.self_pin`.
+Send `POST /h3editor/api/project/{name}/sprite-self-pin` with `{"clip":"<clip id>","take":"<take id>"}` (and optional integer `"stride"` in `4..36` or `"frame"`) to select a clean non-edge-touching stride-phase frame from the take's lossless cache (or video) and save it as a project asset. The response returns `{"file","subfolder","stride","frame","pins"}` ready to write into `clip.sprite.self_pin`.
 
 The Sprites workspace reads the same project clips and takes as the video editor. To download its atlas, POST to `/project/{name}/sprite-atlas` with `{"tile":160,"style":"illustrated","webp":true,"picks":[{"motion":"run","direction":"NE","clip":"c…","take":"t…","mirror":false}]}` (or `"tile_size":[w,h]` for non-square cells; `"webp"` defaults to `true`). An optional top-level `"fps":24` applies to all slots. Omitting it preserves the original rate of each saved take. A mirror uses the horizontal counterpart's take. The ZIP contains `sprites.png`, `sprites.webp` (when `webp` is true, referenced via `image_webp` in the manifest), its `animwright/1` manifest `sprites.json`, and a standalone `preview.html` that plays the extracted atlas offline. Sprite Draft does not measure ground speed or footstep events.
 
 Named loops use `sprite.motion="prompt"`, `sprite.animation` for the animation name and the shot's `action` for its motion prompt. The Sprites workspace saves reusable prompts per character in `sprite_workspaces[actor].animations` as `{id: name, prompt}`. Use the saved animation name as the atlas pick's `motion`. Unnamed prompted or guided takes use `custom`.
 
-### Static Props, Paired State Variants & Turnaround Plates (`POST /h3take/api/project/{name}/props`)
+### Static Props, Paired State Variants & Turnaround Plates (`POST /h3editor/api/project/{name}/props`)
 
-Queue or dry-run a ≥ 4 MP **P-H3-Image** render (with optional BiRefNet cutout and `H3DefringeMatte` edge defringing) via `POST /h3take/api/project/{name}/props`:
+Queue or dry-run a ≥ 4 MP **P-H3-Image** render (with optional BiRefNet cutout and `H3DefringeMatte` edge defringing) via `POST /h3editor/api/project/{name}/props`:
 
 - `kind`: `"prop"` (static 42° game prop), `"state_variant"` (pixel-locked edit of `base_prop`, e.g. `unlit → lit`), or `"turnaround"` (neutral standing character view plate).
 - `name`: output slug saved under `h3take_projects/{name}/props/{slug}`.

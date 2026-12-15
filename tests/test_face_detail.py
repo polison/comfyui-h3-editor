@@ -4,8 +4,8 @@ import unittest
 
 import numpy as np
 
-from h3_editor import face_detail
-from h3_editor import project as store
+from h3editor import face_detail
+from h3editor import project as store
 
 
 def make_project_with_final(frames=124, with_cast=True, dialogue="", footage=False):

@@ -3,7 +3,7 @@ import unittest
 try:
     import numpy as np
 
-    from h3_editor import cuts
+    from h3editor import cuts
 except ImportError:  # numpy ships with ComfyUI, not with a bare Python
     np = None
 

@@ -3,7 +3,7 @@
 import unittest
 import numpy as np
 
-from h3_editor import motion_replace
+from h3editor import motion_replace
 
 
 class WindowRelayTest(unittest.TestCase):

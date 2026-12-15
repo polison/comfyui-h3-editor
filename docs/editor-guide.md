@@ -39,7 +39,7 @@ A complete reference for working in H3 Editor's Video workspace. For Motion Tran
 - **Fix faces (wide shots):** On any **Final** or imported **Footage** take, click **Fix faces** (under **Upscale 2x**) with **Light**, **Balanced**, or **Strong** strength. H3 Editor tracks the face at full resolution with OpenCV YuNet, refines a sub-pixel `512 × 512` head-and-shoulders crop with H3 `ref2va` anchored to the clip's Cast portrait (preserving dialogue lip-sync), and composites it back with Lab color matching and feathered blending.
 - **Upscale 2x:** Upscale finals or footage using RelayVSR or optional experimental **VOSR2** (`ComfyUI-VOSR2`), keeping original audio as a new take. See [models.md#upscalers](models.md#upscalers).
 - **Crop and reframe:** In the clip's **Timeline** tab, choose **Crop and reframe**, drag/zoom the framing box, and **Apply crop** for that placement in both viewer and export.
-- **Looks and style markers:** Pick from eight built-in looks in **Project → Style library** or save your own to `user/h3take/looks.json`. To blend looks inside a single shot, place the playhead and press **Style marker** (see [style-timeline.md](style-timeline.md)).
+- **Looks and style markers:** Pick from eight built-in looks in **Project → Style library** or save your own to `user/h3editor/looks.json`. To blend looks inside a single shot, place the playhead and press **Style marker** (see [style-timeline.md](style-timeline.md)).
 - **AI writer:** Describe a video to draft multiple shots at once, or rewrite a single clip. Vision-capable models receive cast pictures and any reference images you attach. Works with ComfyUI's local model, OpenAI-compatible endpoints, Anthropic, Gemini, or Ollama.
 - **Checks and frame notes:** Automatic **Checks** flag jump cuts, internal cuts/freezes, soft clips, and extension drift (including luma/shadow burn drift) directly on the timeline. Press `N` (or **Note**) on any frame or In/Out range to pin boxes/drawings and feedback notes — especially useful when collaborating with an agent.
 
@@ -52,7 +52,7 @@ A complete reference for working in H3 Editor's Video workspace. For Motion Tran
 
 ## Projects and storage
 
-- Projects live under `output/h3take_projects/` and settings under `user/h3take/`.
+- Projects live under `output/h3take_projects/` and settings under `user/h3editor/`.
 - Deleting a project moves it to `.trash` (never permanently erased).
 - Use the project menu's **Download as zip** (all takes, used takes only, or no renders) and **Open a project zip** to move projects between machines or cloud GPUs.
 - Open **Project storage** to inspect and clear unused or all `.hold.safetensors` latent caches (your videos still play and export normally).

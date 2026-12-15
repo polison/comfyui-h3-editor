@@ -21,7 +21,7 @@ optical flow of the whole frame) and says whether the move carries across it, st
 score_parts() takes that move out and looks at what is left, part by part of the frame: something that moves on
 one side of a cut and is still on the other, such as rain behind a window or a beam of light.
 
-The editor scores every cut of a timeline with score_cut(); GET /h3take/api/project/{name}/cuts returns them.
+The editor scores every cut of a timeline with score_cut(); GET /h3editor/api/project/{name}/cuts returns them.
 
 scan() does the same for a finished file, where nothing says where the cuts are: it finds every place the picture
 changes more than its own motion explains, scores it as above, and reports a shot of STRAY frames or fewer between

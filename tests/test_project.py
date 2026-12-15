@@ -1,11 +1,13 @@
 import copy
+import os
 import re
 import unittest
+from unittest import mock
 
-from h3_editor import project as project_module
+from h3editor import project as project_module
 
-from h3_editor.policy import bridge_spans, legal_length, video_span
-from h3_editor.project import (clean_conditioner_url, conditioners_for, project_models, projection_for, projections_for, small_encoder_size, add_sound, remove_sound, update_sound, MODELS, PRESET_LIMIT, PROFILES, REALISM_LORAS, REFINE_TAIL, active_take, add_cast, add_clip, apply_op, cast_pictures, clean_checkpoints,
+from h3editor.policy import bridge_spans, legal_length, video_span
+from h3editor.project import (clean_conditioner_url, conditioners_for, project_models, projection_for, projections_for, small_encoder_size, add_sound, remove_sound, update_sound, MODELS, PRESET_LIMIT, PROFILES, REALISM_LORAS, REFINE_TAIL, active_take, add_cast, add_clip, apply_op, cast_pictures, clean_checkpoints,
                      clip_prompt, describe, encoder_status, update_cast, export_command, export_plan, finals_status,
                      frame_of, installed_profile, is_hyperflow, item_length, linked_length, lora_status, new_project, pick_file,
                      plan_render, profile_status, project_models, refmod_graph, render_graph, render_models, set_project, slug, update_clip,
@@ -14,7 +16,7 @@ from h3_editor.project import (clean_conditioner_url, conditioners_for, project_
 HYPERFLOW = set(PROFILES["hyperflow"]["unet"] + PROFILES["hyperflow"]["unet_text"])
 BASE_TURBO = set(PROFILES["h3_turbo"]["unet"] + PROFILES["h3_turbo"]["unet_text"] + [PROFILES["h3_turbo"]["lora"][0]])
 FINALS = {MODELS["latent_upscaler"], MODELS["lora"]}
-from h3_editor.prompting import compose_prompt, compose_reference_prompt, tag_subjects
+from h3editor.prompting import compose_prompt, compose_reference_prompt, tag_subjects
 
 
 def clip(**extra):
@@ -2131,7 +2133,7 @@ class MotionTransferIntegrationTest(unittest.TestCase):
             self.assertNotIn(key, plate_hit)
 
     def test_motion_setup_files_and_status_are_pinned_and_grouped(self):
-        from h3_editor import fetch
+        from h3editor import fetch
 
         for entry in project_module.MOTION_SETUP_FILES:
             url = project_module.setup_url(entry)
@@ -2300,7 +2302,10 @@ class MotionTransferIntegrationTest(unittest.TestCase):
         update_clip(project, mc["id"], {
             "motion": {**mc["motion"], "strength": 0.0, "source": {**mc["motion"]["source"], "in": 0, "out": 342}},
         })
-        long_job, g_long = plan_render(project, "dance", mc["id"], "final", seed=7, available=minimal_files)
+        # A 14.2 s relay at 1088x1920 keeps ~16.7 GB of decoded frames resident; the relay budget guard would
+        # refuse it. This test is about the wiring (window count, sizes, latent carry), so raise the budget.
+        with mock.patch.dict(os.environ, {"H3TAKE_RELAY_BUDGET_GB": "24"}):
+            long_job, g_long = plan_render(project, "dance", mc["id"], "final", seed=7, available=minimal_files)
         self.assertEqual(long_job["size"], [1088, 1920])
         self.assertEqual(g_long["10"]["inputs"]["length"], 107)
 

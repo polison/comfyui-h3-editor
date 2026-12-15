@@ -31,10 +31,10 @@ If you close the panel, the Project tab has **Get the models** under Model for
 as long as a file is missing. Other checkpoints, upscalers, the live preview and
 the small text encoder are not on the list: get them as their sections below say.
 
-Agents and scripts can use the same routes: `GET /h3take/api/models/setup` says
+Agents and scripts can use the same routes: `GET /h3editor/api/models/setup` says
 what is missing and how large it is, and the download in progress;
-`POST /h3take/api/models/setup/download` starts it, and
-`POST /h3take/api/models/setup/cancel` stops it. Neither takes a body.
+`POST /h3editor/api/models/setup/download` starts it, and
+`POST /h3editor/api/models/setup/cancel` stops it. Neither takes a body.
 
 ## What every render needs
 
@@ -517,8 +517,8 @@ resumable if stopped). You only need the pack for the mode you use:
   124-frame windows sharing 22 latent-locked frames (`stride = 102`) in a single
   graph, keeping VRAM constant and render time linear.
 - Agents and scripts can query and download the same packs via
-  `GET /h3take/api/models/motion`, `POST /h3take/api/models/motion/download`
-  (`{"groups": ["replace"]}`), and `POST /h3take/api/models/motion/cancel`.
+  `GET /h3editor/api/models/motion`, `POST /h3editor/api/models/motion/download`
+  (`{"groups": ["replace"]}`), and `POST /h3editor/api/models/motion/cancel`.
 
 ## Long takes
 

@@ -97,7 +97,7 @@ let threeText = null;
 async function three() {
   if (!threeText) {
     const get = async (file) => {
-      const reply = await fetch('/h3take/editor-files/vendor/' + file);
+      const reply = await fetch('/h3editor/editor-files/vendor/' + file);
       if (!reply.ok) throw new Error('three.js is missing from the editor (' + file + ')');
       return reply.text();
     };

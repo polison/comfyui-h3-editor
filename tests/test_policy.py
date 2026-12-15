@@ -1,5 +1,5 @@
 import unittest
-from h3_editor.policy import (
+from h3editor.policy import (
     group_by_model,
     audio_ticks,
     audio_window,

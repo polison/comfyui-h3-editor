@@ -3,7 +3,7 @@ import unittest
 try:
     import numpy as np
 
-    from h3_editor import detail
+    from h3editor import detail
 except ImportError:  # numpy ships with ComfyUI, not with a bare Python
     np = None
 

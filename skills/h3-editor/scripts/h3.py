@@ -60,7 +60,7 @@ def request(method, path, body=None, timeout=120, raw=False, headers=None):
 
 
 def api(method, path, body=None, timeout=120):
-    return request(method, "/h3take/api" + path, body, timeout)
+    return request(method, "/h3editor/api" + path, body, timeout)
 
 
 def project_path(name):
@@ -92,7 +92,7 @@ def upload(path, file_path, fields):
         body.write(("\r\n--%s--\r\n" % boundary).encode("utf-8"))
         length = body.tell()
         body.seek(0)
-        return json.loads(request("POST", "/h3take/api" + path, body, timeout=1800, raw=True, headers={
+        return json.loads(request("POST", "/h3editor/api" + path, body, timeout=1800, raw=True, headers={
             "Content-Type": "multipart/form-data; boundary=%s" % boundary, "Content-Length": str(length)}))
 
 
@@ -498,7 +498,7 @@ def main():
         else:
             target = os.path.abspath(args.out or args.project + ".h3project.zip")
             # Streamed to the file as it comes: a project can be gigabytes.
-            req = urllib.request.Request(URL + "/h3take/api" + project_path(args.project) + "/archive?keep=" + args.keep)
+            req = urllib.request.Request(URL + "/h3editor/api" + project_path(args.project) + "/archive?keep=" + args.keep)
             try:
                 with urllib.request.urlopen(req, timeout=3600) as response, open(target, "wb") as f:
                     shutil.copyfileobj(response, f, 1 << 20)
@@ -508,7 +508,7 @@ def main():
     elif c == "unpack":
         size = os.path.getsize(args.zip)
         with open(args.zip, "rb") as body:
-            made = request("POST", "/h3take/api/projects/open", body, timeout=3600,
+            made = request("POST", "/h3editor/api/projects/open", body, timeout=3600,
                            headers={"Content-Type": "application/zip", "Content-Length": str(size)})
         print(made["folder"])
         if made.get("missing_loras"):

@@ -17,9 +17,9 @@ from unittest import mock
 import numpy as np
 from PIL import Image
 
-from h3_editor import fetch
-from h3_editor import project as store
-from h3_editor import sprite
+from h3editor import fetch
+from h3editor import project as store
+from h3editor import sprite
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -83,7 +83,7 @@ def _load_editor_api(models_dir, output_dir, node_mappings=None, file_lists=None
     server = _make_fake_server()
 
     pkg = types.ModuleType(pkg_name)
-    pkg.__path__ = [str(REPO_ROOT / "h3_editor")]
+    pkg.__path__ = [str(REPO_ROOT / "h3editor")]
     patched = {
         "folder_paths": folder_paths,
         "nodes": comfy_nodes,
@@ -97,10 +97,10 @@ def _load_editor_api(models_dir, output_dir, node_mappings=None, file_lists=None
         "archive", "cuts", "listen", "lips", "scene", "detail", "media",
         "vosr2", "looks", "patches", "policy", "hold_cache", "hybrid",
     ):
-        patched[f"{pkg_name}.{sub}"] = importlib.import_module(f"h3_editor.{sub}")
+        patched[f"{pkg_name}.{sub}"] = importlib.import_module(f"h3editor.{sub}")
 
     with mock.patch.dict(sys.modules, patched):
-        spec = importlib.util.spec_from_file_location(f"{pkg_name}.editor_api", REPO_ROOT / "h3_editor" / "editor_api.py")
+        spec = importlib.util.spec_from_file_location(f"{pkg_name}.editor_api", REPO_ROOT / "h3editor" / "editor_api.py")
         mod = importlib.util.module_from_spec(spec)
         sys.modules[f"{pkg_name}.editor_api"] = mod
         spec.loader.exec_module(mod)
@@ -243,11 +243,11 @@ class SpriteFixApiTest(unittest.IsolatedAsyncioTestCase):
     async def test_routes_registered(self):
         routes = {(m, p): h for m, p, h in self.api.ROUTES}
         expected = {
-            ("GET", "/h3take/api/project/{name}/sprite-pose-info"): "sprite_pose_info",
-            ("POST", "/h3take/api/project/{name}/sprite-fix-alpha"): "sprite_fix_alpha",
-            ("POST", "/h3take/api/project/{name}/sprite-nudge-pose"): "sprite_nudge_pose",
-            ("POST", "/h3take/api/project/{name}/sprite-fix-ai"): "sprite_fix_ai",
-            ("POST", "/h3take/api/project/{name}/sprite-revert-pose"): "sprite_revert_pose",
+            ("GET", "/h3editor/api/project/{name}/sprite-pose-info"): "sprite_pose_info",
+            ("POST", "/h3editor/api/project/{name}/sprite-fix-alpha"): "sprite_fix_alpha",
+            ("POST", "/h3editor/api/project/{name}/sprite-nudge-pose"): "sprite_nudge_pose",
+            ("POST", "/h3editor/api/project/{name}/sprite-fix-ai"): "sprite_fix_ai",
+            ("POST", "/h3editor/api/project/{name}/sprite-revert-pose"): "sprite_revert_pose",
         }
         for key, handler_name in expected.items():
             self.assertIn(key, routes)

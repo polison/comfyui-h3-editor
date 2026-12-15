@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from h3_editor import project
+from h3editor import project
 
 
 def ffmpeg(*args, capture=False):
