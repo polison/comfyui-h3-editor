@@ -1676,7 +1676,7 @@ def resolve_motion_runtime(motion, available=None, detect_style=None):
     return out
 
 
-def wire_motion_transfer(graph, motion, *, hyperflow=False, width=384, frame_count=None, prompt_text="",
+def wire_motion_transfer(graph, motion, *, hyperflow=False, width=384, height=0, frame_count=None, prompt_text="",
                          refine_prompt_text="", seed=0, source_info=None, cache_hits=None,
                          extra_characters=None, refine_cfg=None):
     """Wire single-pass or automatic multi-window pure-latent relay motion transfer onto `graph`."""
@@ -1695,6 +1695,23 @@ def wire_motion_transfer(graph, motion, *, hyperflow=False, width=384, frame_cou
     multi = len(windows) > 1
     multi_refine = bool(multi and refine_cfg and refine_cfg.get("multi_refine"))
     hits = cache_hits or {}
+
+    # Price the render before wiring it: the join chains and window decodes keep every decoded frame
+    # resident until the prompt ends, which at 30 s is ~12 GB+ on top of the models. Refuse with a
+    # readable reason instead of letting ComfyUI die in OOM; H3TAKE_RELAY_BUDGET_GB raises the cap.
+    take_h = int(height) or int(width * 9 / 16)
+    peak = motion_replace.relay_peak_bytes(
+        windows, width, take_h,
+        refine_windows=windows if multi_refine else None,
+        refine_size=refine_cfg.get("size") if multi_refine else None,
+        source_frames=max(0, int((source_info or {}).get("last", 0)) - int((source_info or {}).get("first", 0))),
+    )
+    budget = motion_replace.relay_budget_gb()
+    if peak > budget * 1e9:
+        raise ValueError(
+            "a %.1fs relay over %d windows would keep about %.1f GB of decoded frames resident, "
+            "over the %.1f GB budget; shorten the clip, use a smaller format, or raise "
+            "H3TAKE_RELAY_BUDGET_GB" % (exact_frames / float(FPS), len(windows), peak / 1e9, budget))
 
     graph["214"] = still_node(motion["character"])
     char_ref = ["214", 0]
@@ -2363,7 +2380,7 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
         prompt_text = motion_prompt(active_motion, user_notes, ref_count=ref_count)
         motion_refine_prompt = motion_prompt(active_motion, user_notes, ref_count=ref_count, refine_pass=True)
         wire_motion_transfer(
-            graph, active_motion, hyperflow=hyperflow, width=size["width"],
+            graph, active_motion, hyperflow=hyperflow, width=size["width"], height=size["height"],
             frame_count=exact_motion_frames, prompt_text=prompt_text,
             refine_prompt_text=motion_refine_prompt, seed=int(seed),
             source_info=source_info, cache_hits=cache_hits,

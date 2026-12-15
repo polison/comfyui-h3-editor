@@ -47,8 +47,11 @@ def compose_prompt(style, action, camera="", speaker="", dialogue="", sound="", 
 
 
 def mention_pattern(name):
-    """Match @Name case-insensitively on clean boundaries (allows @Ana's and @Ana, avoids @Alex for @Al and emails)."""
-    return re.compile(r"(?<!\w)@" + re.escape(name) + r"(?![\w-])", flags=re.IGNORECASE)
+    r"""Match @Name case-insensitively on clean boundaries (allows @Ana's and @Ana, avoids @Alex for @Al and emails).
+
+    Boundary is ASCII word characters only: CJK counts as \w in Python, so a Unicode \w here leaves
+    "@蓝蓝站在" untagged — Chinese names run straight into the following character."""
+    return re.compile(r"(?<![A-Za-z0-9_])@" + re.escape(name) + r"(?![A-Za-z0-9_-])", flags=re.IGNORECASE)
 
 
 def tag_subjects(text, subjects):

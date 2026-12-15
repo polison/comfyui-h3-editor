@@ -35,6 +35,10 @@ def plan_relay_windows(frame_count, *, single_max=SINGLE_MAX_FRAMES, window_fram
     Clips up to `single_max` (141 frames / ~5.88s) run in one window. Longer clips (up to 30s / 720f)
     tile into 124-frame windows sharing 22 latent-locked frames (stride 102), keeping peak VRAM
     constant (~124f) and wall-clock strictly linear O(T) instead of O(T^2).
+
+    Note: "peak VRAM constant" holds for the latent carry only. The decoded-frame side grows:
+    every H3JoinWindow output carries every decoded frame so far, and ComfyUI caches each node's
+    output until the prompt ends. Use relay_peak_bytes() to price a render before wiring it.
     """
     total = max(5, int(frame_count))
     if total <= int(single_max):
@@ -56,6 +60,46 @@ def plan_relay_windows(frame_count, *, single_max=SINGLE_MAX_FRAMES, window_fram
         windows.append({"start": pos, "length": int(window_frames), "overlap": overlap})
         pos += stride
     return windows
+
+
+def relay_budget_gb():
+    """How much resident decoded-frame memory a relay render may keep before it is refused.
+
+    Overridable with H3TAKE_RELAY_BUDGET_GB for machines that know their own headroom.
+    """
+    return float(os.environ.get("H3TAKE_RELAY_BUDGET_GB", 12.0))
+
+
+def _chain_bytes(windows, frame_bytes):
+    """Decoded-frame memory one windowed chain keeps resident: every VAEDecode output plus every
+    H3JoinWindow output, all of which ComfyUI caches until the prompt ends."""
+    total = 0
+    joined = 0
+    for win in windows:
+        total += int(win["length"]) * frame_bytes
+        if joined:
+            joined = joined + int(win["length"]) - int(win["overlap"])
+            total += joined * frame_bytes
+        else:
+            joined = int(win["length"])
+    return total
+
+
+def relay_peak_bytes(windows, width, height, *, refine_windows=None, refine_size=None, source_frames=0):
+    """Estimated bytes of decoded-frame tensors a relay render keeps resident.
+
+    `windows`/`width`/`height` price the base chain; `refine_windows`/`refine_size` the 1088p
+    multi_refine pass-2 chain; `source_frames` the whole source batch H3LoadClip keeps (approximated
+    at take size in fp32). Pure arithmetic so it stays unit-testable without ComfyUI.
+    """
+    take_bytes = int(width) * int(height) * 4  # decoded frames are fp32
+    peak = _chain_bytes(windows, take_bytes)
+    if refine_windows and refine_size:
+        refine_bytes = int(refine_size[0]) * int(refine_size[1]) * 4
+        peak += _chain_bytes(refine_windows, refine_bytes)
+    if source_frames:
+        peak += int(source_frames) * take_bytes
+    return peak
 
 
 def join_window_frames(prev_frames, next_frames, overlap_frames=OVERLAP_FRAMES, blend_frames=4):

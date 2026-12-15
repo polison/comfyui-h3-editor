@@ -1435,7 +1435,11 @@ class H3JoinWindow(io.ComfyNode):
         )
         if int(trim_to) > 0:
             joined = joined[:int(trim_to)]
-        return io.NodeOutput(torch.from_numpy(joined).to(device=prev_images.device, dtype=prev_images.dtype))
+        # Keep the growing chain in system RAM, not VRAM. Every join carries every decoded frame so
+        # far, so a 30 s relay accumulates ~12 GB of frames; ComfyUI caches each node output until
+        # the prompt ends and nothing offloads a plain tensor mid-prompt. The next H3JoinWindow and
+        # CreateVideo (ffmpeg) both consume CPU tensors fine.
+        return io.NodeOutput(torch.from_numpy(joined).to(device="cpu", dtype=prev_images.dtype))
 
 
 class H3CompositeSourcePlate(io.ComfyNode):
