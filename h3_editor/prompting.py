@@ -22,12 +22,15 @@ def dialogue_line(speaker, line, language="English", voice=False, timbre="", sid
     lead = who
     if delivery:
         lead += ", " + delivery.strip().rstrip(",.") + ","
+    tail = []
     if voice:
-        lead += ", using the voice timbre referenced from %s," % VOICE
+        tail.append("using the voice timbre referenced from %s," % VOICE)
     elif timbre:
-        lead += ", with a %s voice," % timbre
+        tail.append("with a %s voice," % timbre)
     elif who.split("(" + sid + ")", 1)[1].strip():
-        lead += ","
+        tail.append(",")
+    if tail:
+        lead += (" " if lead.endswith(",") else ", ") + " ".join(tail)
     return "%s says: <d>[%s] %s</d>" % (lead, language or "English", line.strip())
 
 
