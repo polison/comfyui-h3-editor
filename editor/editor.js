@@ -3411,7 +3411,7 @@ function clipSeconds(clip) {
   const take = activeTake(clip);
   const src = clip.motion?.source;
   const frames = take ? take.frames : src && src.out > src.in ? src.out - src.in : null;
-  return (frames != null ? frames / FPS : clip.sprite ? (clip.sprite.frames || 39) / FPS : clip.seconds).toFixed(1) + " s";
+  return (frames != null ? frames / FPS : clip.sprite ? (clip.sprite.frames || 39) / FPS : clip.seconds || 5).toFixed(1) + " s";
 }
 
 // Run the pointer across a thumbnail to scrub through the clip, frame strip permitting.

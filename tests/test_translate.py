@@ -106,6 +106,15 @@ class PromptTest(unittest.TestCase):
                                    "雨打玻璃": {"en": "Rain on glass"}}
         self.assertEqual(untranslated(project, made), [])
 
+    def test_a_save_keeps_translations_a_project_now_holds(self):
+        base = new_project("x")
+        add_clip(base, {"action": "她走进房间。"})
+        base["translations"] = {"她走进房间。": {"en": "She walks into the room."}}
+        current = copy.deepcopy(base)
+        mine = copy.deepcopy(base)
+        merged = merge_editor_save(base, mine, current)
+        self.assertEqual(merged["translations"], {"她走进房间。": {"en": "She walks into the room."}})
+
     def test_a_save_sweeps_the_entry_of_an_older_text(self):
         base = new_project("x")
         made, _ = add_clip(base, {"action": "她走进房间。"})

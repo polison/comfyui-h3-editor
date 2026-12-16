@@ -1091,16 +1091,33 @@ async def open_project(request):
             pass
 
 
+TRASH_TRIES = 20
+TRASH_WAIT = 0.1
+
+
 async def remove(request):
-    """Take a project out of the editor. Its folder moves to the trash folder beside the projects."""
+    """Take a project out of the editor. Its folder moves to the trash folder beside the projects.
+
+    A save can leave the server's own asset scan holding a file inside the folder for a
+    moment, and Windows then refuses to rename the folder out from under it. The scan
+    lets go within a couple of seconds, so the move retries rather than fails.
+    """
     folder = store.slug(request.match_info["name"])
     async with lock(folder):
         data = read_project(folder)
         if data.get("pending"):
             return refused("%s is rendering. Cancel its renders, then delete it" % (data.get("name") or folder), 409)
-        kept = "%s_%s" % (folder, time.strftime("%Y%m%d_%H%M%S"))
         os.makedirs(os.path.join(root(), TRASH), exist_ok=True)
-        os.replace(os.path.join(root(), folder), os.path.join(root(), TRASH, kept))
+        source = os.path.join(root(), folder)
+        for try_no in range(TRASH_TRIES):
+            kept = "%s_%s" % (folder, time.strftime("%Y%m%d_%H%M%S"))
+            try:
+                os.replace(source, os.path.join(root(), TRASH, kept))
+                break
+            except OSError:
+                if try_no + 1 == TRASH_TRIES:
+                    raise
+                await asyncio.sleep(TRASH_WAIT)
     LOCKS.pop(folder, None)
     broadcast("h3take_project", {"folder": folder, "deleted": True})
     return web.json_response({"deleted": folder, "trash": "%s/%s/%s" % (store.ROOT, TRASH, kept)})

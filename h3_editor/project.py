@@ -6033,7 +6033,7 @@ def merge_editor_save(base, mine, current):
             choose_take(merged, clip["id"], active_take(stored)["id"])
     if merged.get("translations"):
         # A field that no longer holds the text a translation was made from takes its entry with it.
-        merged["translations"] = translate.prune(translate.clean(merged["translations"]))
+        merged["translations"] = translate.clean(translate.prune(merged))
     return merged
 
 
