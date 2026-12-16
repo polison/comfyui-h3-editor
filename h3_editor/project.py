@@ -1416,6 +1416,56 @@ def clip_language(project, clip):
     return (clip.get("language") or project.get("language") or LANGUAGE).strip()
 
 
+def clip_blocks(project, clip):
+    """The spoken lines of a clip as prompt blocks, S1..Sn per clip: each row's own language, the cast
+    it names for language and voice, and its delivery (C2, D3, G1). A clip without lines speaks its
+    single speaker/dialogue field. Only the first line whose speaker names a cast with a reference
+    file takes <Audio 1>, one sound slot for a whole clip."""
+    rows = clip.get("lines")
+    if not rows:
+        rows = [{"speaker": clip.get("speaker", ""), "language": "", "delivery": "",
+                 "dialogue": clip.get("dialogue", "")}] if str(clip.get("dialogue", "")).strip() else []
+    blocks = []
+    voiced = False
+    member = None
+    for index, row in enumerate(rows):
+        speaker = str(row.get("speaker") or "")
+        sid = "S%d" % (index + 1)
+        named = cast_named_by(project, {"speaker": speaker})
+        timbre = voice_text(named) if named else ""
+        file_voice = bool(named and voice_asset(named) and not clip.get("track"))
+        block = {
+            "speaker": speaker_text(project, clip, text=translate.rendered(project, speaker), sid=sid),
+            "dialogue": str(row.get("dialogue") or ""),
+            "language": (str(row.get("language") or "").strip()
+                         or (named and str(named.get("language") or "").strip())
+                         or (clip.get("language") or project.get("language") or LANGUAGE).strip()),
+            "timbre": translate.rendered(project, timbre),
+            "voice": file_voice,
+            "delivery": translate.rendered(project, str(row.get("delivery") or "")),
+            "sid": sid,
+        }
+        block["voice"] = file_voice and not voiced
+        if file_voice and not voiced:
+            voiced = True
+            block["owner"] = named
+        if (file_voice or timbre) and not member:
+            member = named
+            block["member"] = named
+        blocks.append(block)
+    return blocks
+
+
+def clip_sound(project, clip):
+    """The reference sound a clip loads: the first line's named cast with a file, else the clip's voice."""
+    for row in clip.get("lines") or []:
+        named = cast_named_by(project, {"speaker": row.get("speaker", "")})
+        if named and voice_asset(named):
+            return voice_asset(named)
+    person = clip_voice(project, clip)
+    return voice_asset(person) if person else None
+
+
 def clip_voice(project, clip):
     """The cast member whose voice the speaker uses: named with @ in Who speaks, and holding a voice,
     a reference file or a written timbre.
@@ -1430,11 +1480,12 @@ def clip_voice(project, clip):
     return None
 
 
-def speaker_text(project, clip, text=None):
+def speaker_text(project, clip, text=None, sid="S1"):
     """Who speaks, with any unseen cast member written out, since only pictured ones become subjects.
 
     The speaker ID goes right after the identity it belongs to, before anything like "off-screen". text is the
     field as the prompt reads it: translated when the cache holds one, written as it is when it does not.
+    sid is the line's own number, so the ID on the name is the one the line speaks with.
     """
     text = str(clip.get("speaker", "") if text is None else text)
     pictured = {p["id"] for p in clip_cast(project, clip)}
@@ -1446,7 +1497,7 @@ def speaker_text(project, clip, text=None):
 
         def put(match, words=words):
             marked.append(True)
-            return words + (" (S1)" if len(marked) == 1 else "")
+            return words + (" (" + sid + ")" if len(marked) == 1 else "")
 
         text = mention_pattern(person["name"]).sub(put, text)
     return text
@@ -1463,7 +1514,8 @@ def frame_of(clip, side):
 def has_references(project, clip):
     """Does the clip show a cast picture, pin a first or last frame, or speak with a cast voice."""
     return bool(clip_cast(project, clip) or frame_of(clip, "first") or frame_of(clip, "last")
-                or clip_voice(project, clip) or (clip.get("sprite") is not None and not clip["sprite"].get("motion")))
+                or clip_voice(project, clip) or (clip.get("sprite") is not None and not clip["sprite"].get("motion"))
+                or any(b["voice"] or b["timbre"] for b in clip_blocks(project, clip)))
 
 
 def clip_prompt(project, clip):
@@ -1475,7 +1527,9 @@ def clip_prompt(project, clip):
         "music": translate.rendered(project, clip.get("music", "")),
         "language": clip_language(project, clip),
     }
-    voice = clip_voice(project, clip)
+    blocks = clip_blocks(project, clip)
+    voice = next((b["member"] for b in blocks if b.get("member")), None)
+    audio = next((b["owner"] for b in blocks if b.get("owner")), None)
     timbre = voice_text(voice) if voice else ""
     shown = cast_pictures(project, clip)
 
@@ -1504,7 +1558,7 @@ def clip_prompt(project, clip):
         style = translate.rendered(project, project.get("style", ""))
     if has_references(project, clip):
         owner = None
-        if voice and voice_asset(voice):
+        if audio:
             number = next((n for n, c in enumerate(cast, 1) if c["id"] == voice["id"]), None)
             owner = ({"subject": number} if number
                      else {"description": translate.rendered(project, timbre or voice.get("description") or voice["name"])})
@@ -1514,9 +1568,9 @@ def clip_prompt(project, clip):
             style, action, subjects=cast,
             first_frame=bool(frame_of(clip, "first") or auto_pin or sp_pin),
             last_frame=bool(frame_of(clip, "last") or auto_pin) or arrives_on_pin(clip.get("link")), voice=owner,
-            timbre=timbre, **fields,
+            timbre=timbre, lines=blocks, **fields,
         )
-    return compose_prompt(style, action, timbre=timbre, **fields)
+    return compose_prompt(style, action, timbre=timbre, lines=blocks, **fields)
 
 
 def untranslated(project, clip):
@@ -1532,6 +1586,9 @@ def untranslated(project, clip):
                 values.append(("cast: " + str(member.get("name") or "?"), member["description"]))
             if voice_text(member):
                 values.append(("cast voice: " + str(member.get("name") or "?"), voice_text(member)))
+    for index, row in enumerate(clip.get("lines") or []):
+        values.append(("line %s speaker" % (index + 1), row.get("speaker")))
+        values.append(("line %s delivery" % (index + 1), row.get("delivery")))
     return translate.missing(project, values)
 
 
@@ -2497,7 +2554,7 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
                 graph[node] = still_node(asset, **sprite_still)
                 take_inputs["ref_images.ref_image_%s" % index] = [node, 0]
                 index += 1
-    sound = voice_asset(clip_voice(project, clip)) if clip_voice(project, clip) else None
+    sound = clip_sound(project, clip)
     if sound:
         file = "%s/%s" % (sound["subfolder"], sound["file"]) if sound.get("subfolder") else sound["file"]
         graph["60"] = {"class_type": "H3LoadSound", "inputs": {"file": file, "start": 0.0, "seconds": 30.0}}
@@ -3643,7 +3700,7 @@ HOLD = 39
 HANDOVER = 9
 MERGE_FRAMES = 63
 CLIP_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "seed",
-               "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion")
+               "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion", "lines")
 TEXT_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "language")
 PROJECT_FIELDS = ("style", "format", "language", "profile", "loras", "patches", "hybrid", "realism", "checkpoints", "text_encoder", "text_projection", "text_conditioner",
                   "vae", "audio_vae", "sizes")
@@ -3868,6 +3925,8 @@ def clean_clip_fields(fields):
     for side in ("first", "last"):
         if side in out:
             out[side] = clean_asset(out[side], "a %s frame" % side)
+    if "lines" in out:
+        out["lines"] = clean_lines(out["lines"])
     if "track" in out:
         out["track"] = clean_track(out["track"])
     if "motion" in out:
@@ -4947,6 +5006,33 @@ def clean_pictures(value, person):
         if isinstance(asset, dict) and asset.get("view") is not None:
             cleaned["view"] = sprite.normalize_view(asset["view"])
         out.append(cleaned)
+    return out
+
+
+LINE_FIELDS = ("id", "speaker", "language", "delivery", "dialogue")
+MAX_LINES = 8
+
+
+def clean_lines(value):
+    """Spoken lines of a clip, at most MAX_LINES, each a {id, speaker, language, delivery, dialogue} row."""
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise ValueError("lines is a list of spoken lines")
+    if len(value) > MAX_LINES:
+        raise ValueError("a clip speaks at most %s lines" % MAX_LINES)
+    out = []
+    for row in value:
+        if not isinstance(row, dict):
+            raise ValueError("a line is an object")
+        check_fields(row, LINE_FIELDS)
+        for key in ("speaker", "language", "delivery", "dialogue"):
+            if key in row and not isinstance(row[key], str):
+                raise ValueError("%s must be text" % key)
+        line = {key: str(row.get(key) or "").strip() for key in ("speaker", "language", "delivery", "dialogue")}
+        if str(row.get("id") or "").strip():
+            line["id"] = str(row["id"]).strip()
+        out.append(line)
     return out
 
 

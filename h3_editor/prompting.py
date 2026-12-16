@@ -8,35 +8,42 @@ DEFAULT_SOUND = "Quiet natural ambience fits the scene and continues throughout.
 VOICE = "<Audio 1>"
 
 
-def dialogue_line(speaker, line, language="English", voice=False, timbre=""):
+def dialogue_line(speaker, line, language="English", voice=False, timbre="", sid="S1", delivery=""):
     """A spoken line. The identifying phrase sits outside <d>, the words inside it, in their own language.
 
     The speaker ID follows the identity itself, so "@Ana, off-screen" reads "<Subject 1> (S1), off-screen, says".
+    sid numbers the lines of one clip (S1..Sn), delivery is how the line is said, into the lead.
     """
     who = (speaker or "The speaker").strip()
     who = who[:1].upper() + who[1:]
-    if "(S1)" not in who:
+    if "(" + sid + ")" not in who:
         tag = re.match(r"<Subject \d+>", who)
-        who = tag.group(0) + " (S1)" + who[tag.end():] if tag else who + " (S1)"
+        who = tag.group(0) + " (" + sid + ")" + who[tag.end():] if tag else who + " (" + sid + ")"
     lead = who
+    if delivery:
+        lead += ", " + delivery.strip().rstrip(",.") + ","
     if voice:
         lead += ", using the voice timbre referenced from %s," % VOICE
     elif timbre:
         lead += ", with a %s voice," % timbre
-    elif who.split("(S1)", 1)[1].strip():
+    elif who.split("(" + sid + ")", 1)[1].strip():
         lead += ","
     return "%s says: <d>[%s] %s</d>" % (lead, language or "English", line.strip())
 
 
 def compose_prompt(style, action, camera="", speaker="", dialogue="", sound="", music="", first_frame=False,
-                   language="English", timbre=""):
+                   language="English", timbre="", lines=()):
     """A text or first-frame take: instruction line, then the three core fields."""
     parts = [(style or "Live-action, cinematic").strip().rstrip(",.") + ","]
     parts.append(action.strip())
     if camera.strip():
         parts.append(camera.strip())
-    if dialogue.strip():
-        parts.append(dialogue_line(speaker, dialogue, language, timbre=timbre))
+    for block in lines or ([{"speaker": speaker, "dialogue": dialogue, "language": language,
+                             "voice": False, "timbre": timbre, "sid": "S1", "delivery": ""}] if dialogue.strip() else []):
+        parts.append(dialogue_line(block.get("speaker", ""), block.get("dialogue", ""),
+                                   block.get("language") or language, voice=bool(block.get("voice")),
+                                   timbre=block.get("timbre", ""), sid=block.get("sid", "S1"),
+                                   delivery=block.get("delivery", "")))
     body = "integrated_multimodal_description: [Shot 1] " + " ".join(parts)
     fields = [
         body,
@@ -63,7 +70,7 @@ def tag_subjects(text, subjects):
 
 def compose_reference_prompt(style, action, subjects=(), first_frame=False, last_frame=False,
                              camera="", speaker="", dialogue="", sound="", music="", language="English", voice=None,
-                             timbre=""):
+                             timbre="", lines=()):
     """A take with references: the six sections of the full-reference guide.
 
     Picture numbers follow H3 Take: first frame, last frame, then references.
@@ -126,8 +133,12 @@ def compose_reference_prompt(style, action, subjects=(), first_frame=False, last
         shot = "The shot begins from %s. %s" % (first_tag, shot)
     if camera.strip():
         shot += " " + camera.strip()
-    if dialogue.strip():
-        shot += " " + dialogue_line(tag_subjects(speaker, subjects), dialogue, language, voice=voiced, timbre=timbre)
+    for block in lines or ([{"speaker": speaker, "dialogue": dialogue, "language": language,
+                             "voice": voiced, "timbre": timbre, "sid": "S1", "delivery": ""}] if dialogue.strip() else []):
+        shot += " " + dialogue_line(tag_subjects(block.get("speaker", ""), subjects), block.get("dialogue", ""),
+                                    block.get("language") or language, voice=bool(block.get("voice")),
+                                    timbre=block.get("timbre", ""), sid=block.get("sid", "S1"),
+                                    delivery=block.get("delivery", ""))
     if last_tag:
         shot += " The shot ends on %s." % last_tag
 
