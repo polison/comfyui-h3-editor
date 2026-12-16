@@ -8,7 +8,7 @@ DEFAULT_SOUND = "Quiet natural ambience fits the scene and continues throughout.
 VOICE = "<Audio 1>"
 
 
-def dialogue_line(speaker, line, language="English", voice=False):
+def dialogue_line(speaker, line, language="English", voice=False, timbre=""):
     """A spoken line. The identifying phrase sits outside <d>, the words inside it, in their own language.
 
     The speaker ID follows the identity itself, so "@Ana, off-screen" reads "<Subject 1> (S1), off-screen, says".
@@ -21,20 +21,22 @@ def dialogue_line(speaker, line, language="English", voice=False):
     lead = who
     if voice:
         lead += ", using the voice timbre referenced from %s," % VOICE
+    elif timbre:
+        lead += ", with a %s voice," % timbre
     elif who.split("(S1)", 1)[1].strip():
         lead += ","
     return "%s says: <d>[%s] %s</d>" % (lead, language or "English", line.strip())
 
 
 def compose_prompt(style, action, camera="", speaker="", dialogue="", sound="", music="", first_frame=False,
-                   language="English"):
+                   language="English", timbre=""):
     """A text or first-frame take: instruction line, then the three core fields."""
     parts = [(style or "Live-action, cinematic").strip().rstrip(",.") + ","]
     parts.append(action.strip())
     if camera.strip():
         parts.append(camera.strip())
     if dialogue.strip():
-        parts.append(dialogue_line(speaker, dialogue, language))
+        parts.append(dialogue_line(speaker, dialogue, language, timbre=timbre))
     body = "integrated_multimodal_description: [Shot 1] " + " ".join(parts)
     fields = [
         body,
@@ -60,7 +62,8 @@ def tag_subjects(text, subjects):
 
 
 def compose_reference_prompt(style, action, subjects=(), first_frame=False, last_frame=False,
-                             camera="", speaker="", dialogue="", sound="", music="", language="English", voice=None):
+                             camera="", speaker="", dialogue="", sound="", music="", language="English", voice=None,
+                             timbre=""):
     """A take with references: the six sections of the full-reference guide.
 
     Picture numbers follow H3 Take: first frame, last frame, then references.
@@ -124,7 +127,7 @@ def compose_reference_prompt(style, action, subjects=(), first_frame=False, last
     if camera.strip():
         shot += " " + camera.strip()
     if dialogue.strip():
-        shot += " " + dialogue_line(tag_subjects(speaker, subjects), dialogue, language, voice=voiced)
+        shot += " " + dialogue_line(tag_subjects(speaker, subjects), dialogue, language, voice=voiced, timbre=timbre)
     if last_tag:
         shot += " The shot ends on %s." % last_tag
 

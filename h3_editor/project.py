@@ -1382,20 +1382,52 @@ def name_unpictured(text, members):
     return text
 
 
+def voice_asset(person):
+    """The reference sound of a cast member: a bare asset in the old shape, or the "file" of a voice card."""
+    voice = person.get("voice")
+    if not isinstance(voice, dict):
+        return None
+    if isinstance(voice.get("file"), dict):
+        return voice["file"] or None
+    return voice if isinstance(voice.get("file"), str) else None
+
+
+def voice_text(person):
+    """The written timbre of a cast member's voice, from a {file, description} card; empty on a bare asset."""
+    voice = person.get("voice")
+    if isinstance(voice, dict) and (isinstance(voice.get("file"), dict) or "description" in voice):
+        return str(voice.get("description") or "").strip()
+    return ""
+
+
+def cast_named_by(project, clip):
+    """The longest cast name the speaker writes with @, so language and voice follow the person named."""
+    speaker = str(clip.get("speaker", "")).lower()
+    named = [p for p in project.get("cast", []) if p.get("name") and "@" + p["name"].lower() in speaker]
+    return max(named, key=lambda p: len(p["name"])) if named else None
+
+
 def clip_language(project, clip):
+    """The language a clip's lines are spoken in: the named cast member's own, then the clip's, the
+    project's, then English (C2)."""
+    named = cast_named_by(project, clip)
+    if named and str(named.get("language") or "").strip():
+        return str(named["language"]).strip()
     return (clip.get("language") or project.get("language") or LANGUAGE).strip()
 
 
 def clip_voice(project, clip):
-    """The cast member whose voice the speaker uses: named with @ in Who speaks, and holding a voice.
+    """The cast member whose voice the speaker uses: named with @ in Who speaks, and holding a voice,
+    a reference file or a written timbre.
 
     A clip that holds a track already has its sound, so it never takes a voice reference.
     """
     if not str(clip.get("dialogue", "")).strip() or clip.get("track"):
         return None
-    speaker = str(clip.get("speaker", "")).lower()
-    named = [p for p in project.get("cast", []) if p.get("voice") and "@" + p["name"].lower() in speaker]
-    return max(named, key=lambda p: len(p["name"])) if named else None
+    named = cast_named_by(project, clip)
+    if named and (voice_asset(named) or voice_text(named)):
+        return named
+    return None
 
 
 def speaker_text(project, clip, text=None):
@@ -1443,13 +1475,21 @@ def clip_prompt(project, clip):
         "music": translate.rendered(project, clip.get("music", "")),
         "language": clip_language(project, clip),
     }
+    voice = clip_voice(project, clip)
+    timbre = voice_text(voice) if voice else ""
     shown = cast_pictures(project, clip)
-    cast = [dict(member, picture_count=len(pictures), description=translate.rendered(project, member.get("description") or "")) for member, pictures in shown]
+
+    def member_words(member):
+        words = translate.rendered(project, member.get("description") or "")
+        if voice and member["id"] == voice["id"] and timbre:
+            words = (words + " " if words else "") + translate.rendered(project, timbre)
+        return words
+
+    cast = [dict(member, picture_count=len(pictures), description=member_words(member)) for member, pictures in shown]
     chosen = effective_cast_ids(project, clip)
     written = translate.rendered(project, clip.get("action", ""))
     action = name_unpictured(written, [m for m in project.get("cast", [])
                                        if m["id"] in chosen and m.get("refmod") and not m.get("file")])
-    voice = clip_voice(project, clip)
     is_sprite = clip.get("sprite") is not None
     sprite_cfg = sprite.settings(clip["sprite"]) if is_sprite else None
     if is_sprite:
@@ -1464,18 +1504,19 @@ def clip_prompt(project, clip):
         style = translate.rendered(project, project.get("style", ""))
     if has_references(project, clip):
         owner = None
-        if voice:
+        if voice and voice_asset(voice):
             number = next((n for n, c in enumerate(cast, 1) if c["id"] == voice["id"]), None)
             owner = ({"subject": number} if number
-                     else {"description": translate.rendered(project, voice.get("description") or voice["name"])})
+                     else {"description": translate.rendered(project, timbre or voice.get("description") or voice["name"])})
         auto_pin = sprite_auto_pin(project, clip)
         sp_pin = (clip.get("sprite") or {}).get("self_pin") if isinstance(clip.get("sprite"), dict) else None
         return compose_reference_prompt(
             style, action, subjects=cast,
             first_frame=bool(frame_of(clip, "first") or auto_pin or sp_pin),
-            last_frame=bool(frame_of(clip, "last") or auto_pin) or arrives_on_pin(clip.get("link")), voice=owner, **fields,
+            last_frame=bool(frame_of(clip, "last") or auto_pin) or arrives_on_pin(clip.get("link")), voice=owner,
+            timbre=timbre, **fields,
         )
-    return compose_prompt(style, action, **fields)
+    return compose_prompt(style, action, timbre=timbre, **fields)
 
 
 def untranslated(project, clip):
@@ -1486,8 +1527,11 @@ def untranslated(project, clip):
     if config and config.get("style"):
         values.append(("sprite.style", config["style"]))
     for member in project.get("cast") or []:
-        if isinstance(member, dict) and member.get("description"):
-            values.append(("cast: " + str(member.get("name") or "?"), member["description"]))
+        if isinstance(member, dict):
+            if member.get("description"):
+                values.append(("cast: " + str(member.get("name") or "?"), member["description"]))
+            if voice_text(member):
+                values.append(("cast voice: " + str(member.get("name") or "?"), voice_text(member)))
     return translate.missing(project, values)
 
 
@@ -2453,9 +2497,8 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
                 graph[node] = still_node(asset, **sprite_still)
                 take_inputs["ref_images.ref_image_%s" % index] = [node, 0]
                 index += 1
-    voice = clip_voice(project, clip)
-    if voice:
-        sound = voice["voice"]
+    sound = voice_asset(clip_voice(project, clip)) if clip_voice(project, clip) else None
+    if sound:
         file = "%s/%s" % (sound["subfolder"], sound["file"]) if sound.get("subfolder") else sound["file"]
         graph["60"] = {"class_type": "H3LoadSound", "inputs": {"file": file, "start": 0.0, "seconds": 30.0}}
         take_inputs["ref_audios.ref_audio_0"] = ["60", 0]
@@ -3615,7 +3658,7 @@ LORA_NODE = 100
 # A project's model patches: how many, and where their nodes start in a render graph, clear of the LoRAs.
 PATCH_LIMIT = patching.LIMIT
 PATCH_NODE = 120
-CAST_FIELDS = ("name", "description", "voice", "pictures", "refmod", "view")
+CAST_FIELDS = ("name", "description", "voice", "pictures", "refmod", "view", "language")
 # A RefMod is a reference saved by the ComfyUI-MiniMaxH3Mod pack. The editor renders with one only
 # when that pack is installed: its loader takes this many, and the model list names each as refmod:<name>.
 REFMOD_SLOTS = 8
@@ -4907,6 +4950,21 @@ def clean_pictures(value, person):
     return out
 
 
+def clean_voice(value):
+    """A cast member's voice: a bare sound asset (the old shape) or a card whose file is one and whose
+    description is the written timbre."""
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("a voice is a sound file or a {file, description} card")
+    if isinstance(value.get("file"), dict) or "description" in value:
+        check_fields(value, ("file", "description"))
+        file = value.get("file")
+        return {"file": clean_asset(file, "a voice") if file else None,
+                "description": str(value.get("description") or "").strip()}
+    return clean_asset(value, "a voice")
+
+
 def clean_refmod(value):
     """A cast member's RefMod: its name as the RefMod pack's loader lists it, and how strong it is, from 0 to 1."""
     if value is None:
@@ -4920,12 +4978,14 @@ def clean_refmod(value):
 def add_cast(project, fields):
     """A person or place from a picture, a voice with no picture, a RefMod, or any of them together."""
     check_fields({k: v for k, v in fields.items() if k not in ("file", "subfolder")}, CAST_FIELDS)
-    voice = clean_asset(fields.get("voice"), "a voice")
+    voice = clean_voice(fields.get("voice"))
     refmod = clean_refmod(fields.get("refmod"))
     asset = clean_asset(fields, "a cast member") if fields.get("file") or not (voice or refmod) else None
     project.setdefault("cast", [])
     person = {"id": new_id("p"), "name": str(fields.get("name") or "Person %s" % (len(project["cast"]) + 1)),
               "description": str(fields.get("description") or "")}
+    if str(fields.get("language") or "").strip():
+        person["language"] = str(fields["language"]).strip()
     if asset:
         person.update(asset)
     if fields.get("view") is not None:
@@ -4950,7 +5010,15 @@ def update_cast(project, cast_id, fields):
             if value is None:
                 person.pop("voice", None)
             else:
-                person["voice"] = clean_asset(value, "a voice")
+                person["voice"] = clean_voice(value)
+            continue
+        if key == "language":
+            if value is None:
+                person.pop("language", None)
+                continue
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("language must be text, such as English or Portuguese")
+            person["language"] = value.strip()
             continue
         if key == "pictures":
             person["pictures"] = clean_pictures(value or [], person)
@@ -4995,7 +5063,7 @@ def add_footage(project, name, take, start=None, place=True, bin_id=None):
 # was when it last matched the catalog, so the editor can tell a newer catalog entry from a change made
 # in the project.
 
-CATALOG_KEEP = ("name", "description", "file", "subfolder", "pictures", "voice", "refmod")
+CATALOG_KEEP = ("name", "description", "file", "subfolder", "pictures", "voice", "refmod", "language")
 CATALOG_LIMIT = 500
 
 

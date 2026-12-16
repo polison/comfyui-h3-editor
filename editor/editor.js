@@ -843,12 +843,32 @@ async function addVoiceMember() {
   }
 }
 
-function setVoice(person, voice) {
+// A voice is a bare sound asset (the old shape) or a {file, description} card; these keep the shape whole.
+function voiceFile(person) {
+  const v = person && person.voice;
+  if (!v) return null;
+  if (v.file && typeof v.file === "object") return v.file;
+  return typeof v.file === "string" ? v : null;
+}
+function voiceTimbre(person) {
+  const v = person && person.voice;
+  return v && v.file && typeof v.file === "object" ? String(v.description || "") : "";
+}
+function setVoiceFile(person, file) {
   checkpoint();
-  if (voice) person.voice = voice;
+  const text = voiceTimbre(person);
+  if (file) person.voice = text ? { file, description: text } : file;
+  else if (text) person.voice = { file: null, description: text };
   else delete person.voice;
   save();
   renderAll();
+}
+function setVoiceTimbre(person, text) {
+  const file = voiceFile(person);
+  if (text) person.voice = file ? { file, description: text } : { file: null, description: text };
+  else if (file) person.voice = file;
+  else delete person.voice;
+  save();
 }
 
 async function grabVoice(person) {
@@ -860,7 +880,7 @@ async function grabVoice(person) {
   }
   try {
     const last = Math.min(item.out, item.in + 30 * FPS);
-    setVoice(person, await postJson("/project/" + state.folder + "/grab_sound", { file: take.file, subfolder: take.subfolder, first: item.in, last }));
+    setVoiceFile(person, await postJson("/project/" + state.folder + "/grab_sound", { file: take.file, subfolder: take.subfolder, first: item.in, last }));
     toast(person.name + " now speaks with the voice from " + clipOf(item.clip).name + ".");
   } catch (error) {
     toast(error.message, true);
@@ -929,30 +949,56 @@ function voiceSection(person) {
     element.addEventListener("click", run);
     ways.append(element);
   };
-  if (person.voice) {
+  const file = voiceFile(person);
+  if (file) {
     const player = document.createElement("audio");
     player.controls = true;
     player.preload = "none";
-    player.src = assetUrl(person.voice);
+    player.src = assetUrl(file);
     box.append(player);
-    if (person.file || person.refmod) button("Remove voice", () => setVoice(person, null));
+    if (person.file || person.refmod) button("Remove voice", () => setVoiceFile(person, null));
   }
-  button(person.voice ? "Replace with a file" : "Upload a voice", async () => {
+  button(file ? "Replace with a file" : "Upload a voice", async () => {
     const file = await pickFile($("voiceFile"));
     if (!file) return;
     try {
-      setVoice(person, await uploadPicture(file));
+      setVoiceFile(person, await uploadPicture(file));
     } catch (error) {
       toast(error.message, true);
     }
   });
   button("Use the clip under the playhead", () => grabVoice(person));
+  box.append(ways);
+  box.append(field("How they sound", voiceTimbre(person), (v) => setVoiceTimbre(person, v), {
+    area: true, translate: true, placeholder: "A low, husky voice",
+  }));
+  const langRow = document.createElement("label");
+  langRow.className = "field";
+  const langTitle = document.createElement("span");
+  langTitle.textContent = "Language they speak";
+  const lang = document.createElement("select");
+  for (const name of ["", "English", "Chinese", "Japanese", "Korean", "Spanish", "Portuguese", "French", "German"]) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name || "— the clip's own —";
+    if (String(person.language || "") === name) option.selected = true;
+    lang.append(option);
+  }
+  lang.addEventListener("change", () => {
+    checkpoint();
+    if (lang.value) person.language = lang.value;
+    else delete person.language;
+    save();
+    renderAll();
+  });
+  langRow.append(langTitle, lang);
+  box.append(langRow);
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = person.voice
+  hint.textContent = file || voiceTimbre(person)
     ? "Write @" + person.name + " in Who speaks, and their lines use this voice. Up to 30 seconds of it is used."
     : "Give " + person.name + " a voice so every line they say sounds like the same person.";
-  box.append(ways, hint);
+  box.append(hint);
   return box;
 }
 
@@ -3661,7 +3707,7 @@ function settingRow(iconName, label, value, run, action = "Edit", tip = "") {
 /* The cast catalog: cast members kept once per ComfyUI install. A project takes a linked copy, and the
    link says whether the catalog has changed since, or the project has. */
 
-const CATALOG_KEEP = ["name", "description", "file", "subfolder", "pictures", "voice", "refmod"];
+const CATALOG_KEEP = ["name", "description", "file", "subfolder", "pictures", "voice", "refmod", "language"];
 
 function castSnapshot(person) {
   const out = {};
