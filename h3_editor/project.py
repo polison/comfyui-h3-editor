@@ -21,6 +21,7 @@ try:
     from . import motion_replace
     from . import face_detail
     from . import patches as patching
+    from . import translate
     from .prompting import compose_prompt, compose_reference_prompt, mention_pattern
 except ImportError:
     import h3image
@@ -32,6 +33,7 @@ except ImportError:
     import motion_replace
     import face_detail
     import patches as patching
+    import translate
     from prompting import compose_prompt, compose_reference_prompt, mention_pattern
 
 FPS = 24
@@ -1396,12 +1398,13 @@ def clip_voice(project, clip):
     return max(named, key=lambda p: len(p["name"])) if named else None
 
 
-def speaker_text(project, clip):
+def speaker_text(project, clip, text=None):
     """Who speaks, with any unseen cast member written out, since only pictured ones become subjects.
 
-    The speaker ID goes right after the identity it belongs to, before anything like "off-screen".
+    The speaker ID goes right after the identity it belongs to, before anything like "off-screen". text is the
+    field as the prompt reads it: translated when the cache holds one, written as it is when it does not.
     """
-    text = str(clip.get("speaker", ""))
+    text = str(clip.get("speaker", "") if text is None else text)
     pictured = {p["id"] for p in clip_cast(project, clip)}
     marked = []
     for person in sorted(project.get("cast", []), key=lambda p: -len(p["name"])):
@@ -1433,18 +1436,19 @@ def has_references(project, clip):
 
 def clip_prompt(project, clip):
     fields = {
-        "camera": clip.get("camera", ""),
-        "speaker": speaker_text(project, clip),
+        "camera": translate.rendered(project, clip.get("camera", "")),
+        "speaker": speaker_text(project, clip, text=translate.rendered(project, clip.get("speaker", ""))),
         "dialogue": clip.get("dialogue", ""),
-        "sound": clip.get("sound", ""),
-        "music": clip.get("music", ""),
+        "sound": translate.rendered(project, clip.get("sound", "")),
+        "music": translate.rendered(project, clip.get("music", "")),
         "language": clip_language(project, clip),
     }
     shown = cast_pictures(project, clip)
-    cast = [dict(member, picture_count=len(pictures)) for member, pictures in shown]
+    cast = [dict(member, picture_count=len(pictures), description=translate.rendered(project, member.get("description") or "")) for member, pictures in shown]
     chosen = effective_cast_ids(project, clip)
-    action = name_unpictured(clip.get("action", ""), [m for m in project.get("cast", [])
-                                                      if m["id"] in chosen and m.get("refmod") and not m.get("file")])
+    written = translate.rendered(project, clip.get("action", ""))
+    action = name_unpictured(written, [m for m in project.get("cast", [])
+                                       if m["id"] in chosen and m.get("refmod") and not m.get("file")])
     voice = clip_voice(project, clip)
     is_sprite = clip.get("sprite") is not None
     sprite_cfg = sprite.settings(clip["sprite"]) if is_sprite else None
@@ -1453,16 +1457,17 @@ def clip_prompt(project, clip):
     # Sprite Drafts with character references lock their visual style to the cast plates
     # (or an explicit sprite.style), never inheriting a video project's live-action/camera look.
     if is_sprite and sprite_cfg.get("style"):
-        style = sprite_cfg["style"]
+        style = translate.rendered(project, sprite_cfg["style"])
     elif is_sprite and cast:
         style = ""
     else:
-        style = project.get("style", "")
+        style = translate.rendered(project, project.get("style", ""))
     if has_references(project, clip):
         owner = None
         if voice:
             number = next((n for n, c in enumerate(cast, 1) if c["id"] == voice["id"]), None)
-            owner = {"subject": number} if number else {"description": voice.get("description") or voice["name"]}
+            owner = ({"subject": number} if number
+                     else {"description": translate.rendered(project, voice.get("description") or voice["name"])})
         auto_pin = sprite_auto_pin(project, clip)
         sp_pin = (clip.get("sprite") or {}).get("self_pin") if isinstance(clip.get("sprite"), dict) else None
         return compose_reference_prompt(
@@ -1471,6 +1476,19 @@ def clip_prompt(project, clip):
             last_frame=bool(frame_of(clip, "last") or auto_pin) or arrives_on_pin(clip.get("link")), voice=owner, **fields,
         )
     return compose_prompt(style, action, **fields)
+
+
+def untranslated(project, clip):
+    """Which fields of a clip went into the prompt as written, with no English to render from (translate.missing)."""
+    values = [("style", project.get("style")), ("action", clip.get("action")), ("camera", clip.get("camera")),
+              ("speaker", clip.get("speaker")), ("sound", clip.get("sound")), ("music", clip.get("music"))]
+    config = clip.get("sprite") if isinstance(clip.get("sprite"), dict) else None
+    if config and config.get("style"):
+        values.append(("sprite.style", config["style"]))
+    for member in project.get("cast") or []:
+        if isinstance(member, dict) and member.get("description"):
+            values.append(("cast: " + str(member.get("name") or "?"), member["description"]))
+    return translate.missing(project, values)
 
 
 def still_node(asset, backdrop=None, fit=None, matte=None):
@@ -5855,6 +5873,9 @@ def plan_render(project, folder, clip_id, quality, seed=None, available=None, de
                           sampler=(graph["11"]["inputs"].get("sampler_name")
                                    or graph["11"]["inputs"].get("sampler")
                                    or graph["11"]["class_type"]))}
+    untranslated_fields = untranslated(project, clip)
+    if untranslated_fields:
+        job["untranslated"] = untranslated_fields
     if "91" in graph:
         job["size"] = [graph["80"]["inputs"]["width"], graph["80"]["inputs"]["height"]]
     elif "36" in graph:
@@ -5910,7 +5931,7 @@ def finish_render(project, job_id, file, info):
             "poster": info["poster"], "frames": int(info["frames"]), "quality": job["quality"],
             "seed": job["seed"], "saved": job.get("saved")}
     for key in ("models", "upscale", "size", "upscaled", "upscaler", "detail", "finished", "source", "final_ranges",
-                "face_fixed", "face_strength"):
+                "face_fixed", "face_strength", "untranslated"):
         if job.get(key):
             take[key] = job[key]
     if info.get("size") and job.get("splice"):
@@ -6010,6 +6031,9 @@ def merge_editor_save(base, mine, current):
             clip["active"] = None
         if clip["takes"] and not any(t["id"] == clip.get("active") for t in clip["takes"]):
             choose_take(merged, clip["id"], active_take(stored)["id"])
+    if merged.get("translations"):
+        # A field that no longer holds the text a translation was made from takes its entry with it.
+        merged["translations"] = translate.prune(translate.clean(merged["translations"]))
     return merged
 
 

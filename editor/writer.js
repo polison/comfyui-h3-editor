@@ -409,3 +409,48 @@ export async function describeCast({ person, project = null, pictures = [] }, gi
   if (!text) throw new Error("The model answered with an empty description. Try again, or another model.");
   return text;
 }
+
+// Field translation: the cache a project keeps (its "translations") holds what a model gave back for each
+// direction of each descriptive field, keyed by the text as written. This sends the fields that still lack a
+// direction to the model, in batches, and answers them back aligned with the list: a text the model skipped
+// comes back null rather than a wrong one.
+export const TRANSLATE_BATCH = 24;
+
+const TRANSLATE_RULES = `You translate the text fields of a video editor for MiniMax H3, a model that makes one video clip with sound from a text description.
+
+The fields describe a shot: what happens, the camera, who speaks, the soundscape and the music. You translate each numbered item into the target language named with the list.
+
+- Translate the meaning, not word by word, and keep each item about as short as it was.
+- An @Name mention stays exactly as written: @ is how a cast member is referred to.
+- Words that must appear in the picture keep their spelling where the target language spells them differently; otherwise translate them.
+- No explanations, no markdown, no extra items.
+- Answer with JSON only: {"items":[{"i":1,"t":"the translation"}]}, one entry per item, in the order given.`;
+
+const TARGETS = { en: "English", zh: "Chinese (Simplified)" };
+
+export async function translate({ texts, language = "en" }, given = settings()) {
+  const list = [];
+  const seen = new Set();
+  for (const text of texts) {
+    const item = clean(text);
+    if (item && !seen.has(item)) { seen.add(item); list.push(item); }
+  }
+  const out = new Array(list.length).fill(null);
+  const target = TARGETS[language] || language;
+  const askBatch = async (chunk, from) => {
+    const numbered = chunk.map((text, i) => (from + i + 1) + ". " + text).join("\n");
+    const reply = parseJson(await ask(given, TRANSLATE_RULES, "Target language: " + target + ".\n\n" + numbered));
+    const items = Array.isArray(reply?.items) ? reply.items : Array.isArray(reply) ? reply : [];
+    for (const item of items) {
+      const at = Number(item?.i) - from - 1;
+      const word = typeof item?.t === "string" ? item.t.trim() : "";
+      if (at >= 0 && at < chunk.length && word) out[from + at] = word.slice(0, 2000);
+    }
+  };
+  for (let from = 0; from < list.length; from += TRANSLATE_BATCH) {
+    const chunk = list.slice(from, from + TRANSLATE_BATCH);
+    try { await askBatch(chunk, from); }
+    catch (_) { await askBatch(chunk, from); }
+  }
+  return out;
+}

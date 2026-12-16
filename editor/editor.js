@@ -72,6 +72,7 @@ import { buildSpriteConfig, CAST_VIEWS, installSprites } from "./sprites.js";
 import { installQueue } from "./queue.js";
 import { cropWindow, editCrop } from "./crop.js";
 import * as writer from "./writer.js";
+import * as readlang from "./readlang.js";
 import { curveLevel, soundEnvelope, resumeSoundMixer, setMediaLevel, setSoundLevel, disconnectSound } from "./sound-envelope.js?v=track";
 
 const state = {
@@ -283,6 +284,7 @@ function adopt(project, { external = false } = {}) {
   }
   renderAll();
   ensureStrips();
+  fillTranslations("en");
 }
 
 async function refreshProject(external) {
@@ -290,6 +292,50 @@ async function refreshProject(external) {
   const folder = state.folder;
   const project = await api("/project/" + folder);
   if (folder === state.folder && !unsaved() && (project.revision || 0) > (state.project.revision || 0)) adopt(project, { external });
+}
+
+// Translations fill themselves: whenever the server's copy lands, every descriptive text that still lacks the
+// language a prompt reads (English) goes to the model in batches, and the answers go into the cache. A fill
+// runs once for one set of texts, so a failed or partial answer does not loop; the Translate fields button,
+// and switching the display to Chinese, force one.
+let fillBusy = false;
+let fillSig = null;
+let noModelTold = false;
+
+async function fillTranslations(language, force = false) {
+  const missing = readlang.pending(state.project, language);
+  if (!missing.length) return;
+  const sig = language + "\u0001" + missing.join("\u0001");
+  if (!force && fillSig === sig) return;
+  fillSig = sig;
+  if (fillBusy) return;
+  const given = writer.settings();
+  if (!writer.ready(given)) {
+    if (!noModelTold) {
+      noModelTold = true;
+      toast("Some fields have no translation for the prompt to read. Set up a language model in Writing setup, or use Translate fields.");
+    }
+    return;
+  }
+  fillBusy = true;
+  try {
+    const answers = await writer.translate({ texts: missing, language }, given);
+    let changed = false;
+    answers.forEach((word, index) => {
+      if (word) {
+        readlang.writeCache(state.project, missing[index], language, word);
+        changed = true;
+      }
+    });
+    if (changed) {
+      save();
+      renderAll();
+    }
+  } catch (error) {
+    toast(error.message, true);
+  } finally {
+    fillBusy = false;
+  }
 }
 
 // Call before a change that undo should be able to reverse.
@@ -3028,10 +3074,12 @@ function openPerson(id) {
       descInput.className = "big";
       descInput.dataset.key = "What they look like";
       descInput.placeholder = "Describe enduring visual traits (age, face, hair, clothing, key details) — or generate from pictures.";
-      descInput.value = person.description ?? "";
+      const descSlot = readlang.slot(state.project, person.description);
+      descInput.value = readlang.shown(state.project, person.description);
       descInput.addEventListener("focus", () => checkpoint(), { once: true });
       descInput.addEventListener("input", () => {
-        person.description = descInput.value;
+        if (descSlot) readlang.writeCache(state.project, descSlot.key, descSlot.language, descInput.value);
+        else person.description = descInput.value;
         save();
       });
       descField.append(labelRow, descInput);
@@ -3039,10 +3087,12 @@ function openPerson(id) {
       descField = isVisual
         ? field("What they look like", person.description, (v) => (person.description = v), {
             big: true,
+            translate: true,
             placeholder: "Describe enduring visual traits (age, face, hair, clothing, key details).",
           })
         : field("How they sound", person.description, (v) => (person.description = v), {
             area: true,
+            translate: true,
             placeholder: "A warm, calm female narrator",
           });
     }
@@ -4036,7 +4086,7 @@ function showDrop(target) {
   for (const group of list.querySelectorAll(".bin-group")) group.classList.toggle("drop", group.dataset.bin === target);
 }
 
-function field(label, value, onInput, { big = false, area = false, type = "text", placeholder = "" } = {}) {
+function field(label, value, onInput, { big = false, area = false, type = "text", placeholder = "", translate = false } = {}) {
   const wrap = document.createElement("label");
   wrap.className = "field";
   const title = document.createElement("span");
@@ -4046,10 +4096,14 @@ function field(label, value, onInput, { big = false, area = false, type = "text"
   if (!area && !big) input.type = type;
   if (placeholder) input.placeholder = placeholder;
   input.dataset.key = label;
-  input.value = value ?? "";
+  // A translatable field shows the cache's translation when there is one, and while one is on screen what is
+  // typed edits the translation rather than the field (readlang.slot).
+  const slot = translate ? readlang.slot(state.project, value) : null;
+  input.value = translate ? readlang.shown(state.project, value) : (value ?? "");
   input.addEventListener("focus", () => checkpoint(), { once: true });
   input.addEventListener("input", () => {
-    onInput(input.value);
+    if (slot) readlang.writeCache(state.project, slot.key, slot.language, input.value);
+    else onInput(input.value);
     save();
   });
   wrap.append(title, input);
@@ -5932,7 +5986,7 @@ function lookFields() {
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.textContent = "Saved looks are shared by all projects on this ComfyUI. Choose one, then edit its style below.";
-  return [row, field("Style for every clip", state.project.style, (v) => (state.project.style = v), { area: true }), hint];
+  return [row, field("Style for every clip", state.project.style, (v) => (state.project.style = v), { area: true, translate: true }), hint];
 }
 
 async function saveCurrentLook() {
@@ -6457,7 +6511,7 @@ function drawInspector() {
   });
   duration.wrap.append(durationHint);
   timing.append(
-    field("Camera", clip.camera, (v) => (clip.camera = v), { placeholder: "Slow push in" }),
+    field("Camera", clip.camera, (v) => (clip.camera = v), { placeholder: "Slow push in", translate: true }),
     duration.wrap,
   );
   const happens = field(clip.motion ? "Character / scene notes" : "What happens", clip.action, (v) => {
@@ -6465,6 +6519,7 @@ function drawInspector() {
     if (!clip.motion) syncMentionedCast(clip, v);
   }, {
     big: true,
+    translate: true,
     placeholder: clip.motion
       ? "Optional: brief hair, outfit or style note."
       : "Describe what we see and hear, in the order it happens. Type @ to mention cast.",
@@ -6490,6 +6545,7 @@ function drawInspector() {
 
   const voiced = ["speaker", "dialogue", "sound", "music"].filter((k) => String(clip[k] || "").trim()).length;
   const speakerField = field("Who speaks", clip.speaker, (v) => (clip.speaker = v), {
+    translate: true,
     placeholder: (state.project.cast || []).some((p) => p.voice) ? "@" + state.project.cast.find((p) => p.voice).name + " uses their voice" : "The old keeper, low and gravelly",
   });
   speakerField.querySelector("input").dataset.castMention = "voice";
@@ -6500,8 +6556,8 @@ function drawInspector() {
       if (v.trim()) clip.language = v.trim();
       else delete clip.language;
     }, { placeholder: state.project.language || "English" }),
-    field("Sound", clip.sound, (v) => (clip.sound = v), { area: true, placeholder: "Rain on glass, distant thunder" }),
-    field("Music", clip.music, (v) => (clip.music = v), { placeholder: "None" }),
+    field("Sound", clip.sound, (v) => (clip.sound = v), { area: true, translate: true, placeholder: "Rain on glass, distant thunder" }),
+    field("Music", clip.music, (v) => (clip.music = v), { translate: true, placeholder: "None" }),
   ], "speech"));
 
   if (state.tab === "shot") {
@@ -12814,10 +12870,16 @@ function writingSection() {
   hint.className = "hint";
   hint.textContent = set ? "Writing uses " + given.model + (writer.provider(given.type).local ? ", run by this ComfyUI." : " on " + writer.provider(given.type).title + ", from this browser.")
     : "A language model can write a video's shots, or rewrite one clip: a text model run by this ComfyUI, or any OpenAI-compatible endpoint, Anthropic, Gemini or Ollama.";
+  const translateFields = document.createElement("button");
+  translateFields.className = "quiet wide";
+  translateFields.dataset.key = "Translate fields";
+  translateFields.textContent = "Translate fields";
+  translateFields.title = "Send every field a prompt reads to the model, in both languages, and keep the answers in the cache";
+  translateFields.addEventListener("click", () => fillTranslations("en", true).then(() => fillTranslations("zh", true)));
   const pair = document.createElement("div");
   pair.className = "pair buttons";
   pair.append(shots, setup);
-  return section("Writing", [pair, hint], "pen");
+  return section("Writing", [pair, translateFields, hint], "pen");
 }
 
 $("panelDialogClose").addEventListener("click", () => $("panelDialog").close());
@@ -15550,7 +15612,7 @@ $("tlContent").addEventListener("pointerdown", (event) => {
   if (event.target.classList.contains("extra") && event.target.classList.contains("lane")) selectClip(null);
 });
 // A menu opens under its button, or over it when the window is short, and closes once something is chosen.
-for (const [button, id] of [["generate", "generateMenu"], ["castAdd", "castMenu"], ["projectMore", "projectMenu"], ["renderMenuButton", "renderMenu"]]) {
+for (const [button, id] of [["generate", "generateMenu"], ["castAdd", "castMenu"], ["projectMore", "projectMenu"], ["renderMenuButton", "renderMenu"], ["readLang", "readLangMenu"]]) {
   const menu = $(id);
   menu.addEventListener("toggle", (event) => {
     if (event.newState !== "open") return;
@@ -15574,6 +15636,20 @@ $("checksPanel").addEventListener("toggle", (event) => {
   panel.style.left = Math.max(8, Math.min(at.right - panel.offsetWidth, window.innerWidth - panel.offsetWidth - 8)) + "px";
   panel.style.top = at.bottom + 6 + "px";
 });
+// The display-language switch beside the checks chip: what the fields show, as written or as their cached
+// translation. Chinese is filled on demand: switching the display to Chinese asks the model for the Chinese
+// of every field written in another language.
+const READ_LABELS = { original: "As written", zh: "中文", en: "English" };
+function setReadLanguage(language) {
+  const current = readlang.saveSettings(language);
+  $("readLang").textContent = READ_LABELS[current];
+  renderAll();
+  if (current === "zh") fillTranslations("zh", true);
+}
+$("readLangOriginal").addEventListener("click", () => setReadLanguage("original"));
+$("readLangZh").addEventListener("click", () => setReadLanguage("zh"));
+$("readLangEn").addEventListener("click", () => setReadLanguage("en"));
+$("readLang").textContent = READ_LABELS[readlang.settings().language];
 $("remove").addEventListener("click", removeSelected);
 $("zoom").addEventListener("input", (event) => setZoom(Number(event.target.value)));
 $("tlScroll").addEventListener("wheel", (event) => {

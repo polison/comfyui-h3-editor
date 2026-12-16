@@ -141,6 +141,7 @@ button:disabled { opacity: 0.42; cursor: default; }
 .workspace-bar .queue-trigger.has-failed { color: var(--danger); background: rgba(235, 102, 102, 0.08); }
 .queue-trigger-bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--live); transition: width .2s ease; pointer-events: none; }
 .checks-chip[hidden] { display: none; }
+.read-lang { white-space: nowrap; }
 .test-room-link { display: none; color: var(--muted); padding: 0 12px; align-items: center; }
 .sprites-open .test-room-link { display: inline-flex; }
 @media (max-width: 600px) {

@@ -49,6 +49,12 @@
         <div id="checksList" class="checks-list"></div>
         <p class="checks-foot">Measured from the pictures as clips render: cuts, takes that cut, fade or stop inside, soft clips, drift, VFX edges and your ratings.</p>
       </div>
+      <button id="readLang" class="quiet read-lang" aria-label="Field display language" title="Field display language" aria-haspopup="menu" popovertarget="readLangMenu">As written</button>
+      <div id="readLangMenu" class="menu" popover role="menu" aria-label="Field display language">
+        <button id="readLangOriginal" role="menuitem"><b>As written</b><span>Each field shows the text as it was written</span></button>
+        <button id="readLangZh" role="menuitem"><b>中文</b><span>Fields show their Chinese translation when the cache has one</span></button>
+        <button id="readLangEn" role="menuitem"><b>English</b><span>Fields show their English translation when the cache has one</span></button>
+      </div>
       <div id="contextMenu" class="menu context-menu" popover role="menu" aria-label="Actions" tabindex="-1"></div>
       <div id="queue" class="queue">
         <button id="queueButton" class="quiet queue-trigger" type="button" aria-haspopup="true" aria-expanded="false" popovertarget="queuePanel" title="Open the H3 Editor render queue">

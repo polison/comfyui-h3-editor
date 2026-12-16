@@ -24,6 +24,7 @@ import assert from "node:assert/strict";
 import { curveLevel, soundEnvelope, setSoundLevel, resumeSoundMixer, disconnectSound } from "../editor/sound-envelope.js";
 import { formatJobMeta, mergeQueueState, relativeTime, summarizeQueue } from "../editor/queue.js";
 import * as writer from "../editor/writer.js";
+import * as readlang from "../editor/readlang.js";
 
 const source = readFileSync(new URL("../editor/editor.js", import.meta.url), "utf8");
 
@@ -1330,4 +1331,93 @@ test("castIn and syncMentionedCast match @Name case-insensitively with clean bou
   const clip = { id: "c1", cast: [] };
   c.syncMentionedCast(clip, "@tom looks at @mira.");
   assert.deepEqual([...clip.cast], ["p1", "p3"]);
+});
+
+test("readlang shows the cached translation when the display asks for it", () => {
+  const project = { translations: { "她走进房间。": { en: "She walks into the room." } }, clips: [] };
+  assert.equal(readlang.shown(project, "她走进房间。", "original"), "她走进房间。");
+  assert.equal(readlang.shown(project, "她走进房间。", "en"), "She walks into the room.");
+  assert.equal(readlang.shown(project, "没有译过", "en"), "没有译过");
+  assert.equal(readlang.shown(project, "她走进房间。", "zh"), "她走进房间。");
+});
+
+test("readlang slot says where an edit lands: the cache or the field", () => {
+  const project = { translations: { "她走进房间。": { en: "She walks into the room." } }, clips: [] };
+  // With the display on English, the field shows the translation, so typing edits the cache.
+  const store = new Map([["h3take.read", JSON.stringify({ language: "en" })]]);
+  const real = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  try {
+    assert.deepEqual(readlang.slot(project, "她走进房间。"), { key: "她走进房间。", language: "en" });
+    assert.equal(readlang.slot(project, "没有译过"), null);
+  } finally {
+    globalThis.localStorage = real;
+  }
+  assert.equal(readlang.slot(project, "她走进房间。"), null);
+});
+
+test("readlang writeCache removes the language, and the entry with it", () => {
+  const project = { clips: [] };
+  readlang.writeCache(project, "  雨  ", "en", "Rain");
+  assert.deepEqual(project.translations, { "雨": { en: "Rain" } });
+  readlang.writeCache(project, "雨", "en", "");
+  assert.deepEqual(project.translations, {});
+});
+
+test("readlang pending fills English for CJK texts and Chinese for the rest", () => {
+  const project = { clips: [{ action: "她走进房间。", sound: "rain" }], style: "Claymation" };
+  assert.deepEqual(readlang.pending(project, "en"), ["她走进房间。"]);
+  assert.deepEqual(readlang.pending(project, "zh"), ["Claymation", "rain"]);
+  const cached = { ...project, translations: { "她走进房间。": { en: "She walks in." }, rain: { zh: "雨" } } };
+  assert.deepEqual(readlang.pending(cached, "en"), []);
+  assert.deepEqual(readlang.pending(cached, "zh"), ["Claymation"]);
+});
+
+test("writer.translate answers back aligned with the list, null for a text the model skipped", async () => {
+  const real = globalThis.fetch;
+  const replies = [];
+  globalThis.fetch = async (url) => {
+    if (url === "/prompt") {
+      replies.push(url);
+      return { ok: true, json: async () => ({ prompt_id: "p" + replies.length }) };
+    }
+    const id = url.replace("/history/", "");
+    const answer = id === "p1"
+      ? { items: [{ i: 1, t: "She walks into the room." }, { i: 2, t: "" }] }
+      : { items: [{ i: 1, t: "Slow push in" }] };
+    return { json: async () => ({ [id]: { outputs: { "4": { text: [JSON.stringify(answer)] } } } }) };
+  };
+  try {
+    const given = { type: "comfyui", model: "m", url: "", key: "", freeVram: false };
+    const out = await writer.translate(
+      { texts: ["她走进房间。", "没有译过", "  重复  ", "她走进房间。"], language: "en" }, given);
+    assert.deepEqual(out, ["She walks into the room.", null, null]);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("writer.translate retries a batch once, and keeps the rest aligned", async () => {
+  const real = globalThis.fetch;
+  let prompts = 0;
+  let history = 0;
+  globalThis.fetch = async (url) => {
+    if (url === "/prompt") {
+      prompts++;
+      // The first answer for the first batch refuses; the retry answers.
+      if (prompts === 1) return { ok: false, json: async () => ({ error: "busy" }) };
+      return { ok: true, json: async () => ({ prompt_id: "r" + prompts }) };
+    }
+    history++;
+    const id = url.replace("/history/", "");
+    const answer = prompts === 1 && history === 1 ? { items: [] } : { items: [{ i: 1, t: "Rain on glass" }] };
+    return { json: async () => ({ [id]: { outputs: { "4": { text: [JSON.stringify(answer)] } } } }) };
+  };
+  try {
+    const given = { type: "comfyui", model: "m", url: "", key: "", freeVram: false };
+    const out = await writer.translate({ texts: ["雨打玻璃"], language: "en" }, given);
+    assert.deepEqual(out, ["Rain on glass"]);
+  } finally {
+    globalThis.fetch = real;
+  }
 });
