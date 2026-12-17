@@ -25,6 +25,8 @@ import { curveLevel, soundEnvelope, setSoundLevel, resumeSoundMixer, disconnectS
 import { formatJobMeta, mergeQueueState, relativeTime, summarizeQueue } from "../editor/queue.js";
 import * as writer from "../editor/writer.js";
 import * as readlang from "../editor/readlang.js";
+import * as i18n from "../editor/i18n.js";
+import zhLabels from "../editor/i18n-zh.js";
 
 const source = readFileSync(new URL("../editor/editor.js", import.meta.url), "utf8");
 
@@ -1423,4 +1425,47 @@ test("writer.translate retries a batch once, and keeps the rest aligned", async 
   } finally {
     globalThis.fetch = real;
   }
+});
+
+// The i18n engine: the dictionary lookup, the English fallback, the value holes and the
+// static-label pass over a page.
+
+test("the i18n engine translates, falls back to English and fills value holes", () => {
+  assert.equal(i18n.current(), "en");
+  assert.equal(i18n.t("Project"), "Project");
+  assert.equal(i18n.saveSettings("zh"), "zh");
+  assert.equal(i18n.current(), "zh");
+  assert.equal(i18n.t("Project"), "项目");
+  assert.equal(zhLabels["Project"], "项目");
+  assert.equal(i18n.t("A label the dictionary never saw"), "A label the dictionary never saw");
+  assert.equal(i18n.t("Slicing window {n}", { n: 2 }), "切片窗口 2");
+  assert.equal(i18n.t("{name}: {error}", { name: "Shot 3", error: "boom" }), "Shot 3:boom");
+  i18n.saveSettings("en");
+  assert.equal(i18n.t("Project"), "Project");
+  assert.equal(i18n.saveSettings("klingon"), "en");
+  assert.equal(i18n.current(), "en");
+});
+
+test("applyStatic swaps the static labels a page holds, in the shell language", () => {
+  const make = (attr) => {
+    const el = { title: "", placeholder: "", textContent: "", attrs: { [attr]: "Project" },
+      getAttribute: (name) => (name in el.attrs ? el.attrs[name] : null),
+      setAttribute: (name, value) => { el.attrs[name] = value; } };
+    return el;
+  };
+  const text = make("data-i18n"), title = make("data-i18n-title"), aria = make("data-i18n-aria"),
+    ph = make("data-i18n-placeholder"), tip = make("data-i18n-tip");
+  const root = { querySelectorAll: (sel) => ({
+    "[data-i18n]": [text], "[data-i18n-title]": [title], "[data-i18n-aria]": [aria],
+    "[data-i18n-placeholder]": [ph], "[data-i18n-tip]": [tip] }[sel] || []) };
+  i18n.saveSettings("zh");
+  i18n.applyStatic(root);
+  assert.equal(text.textContent, "项目");
+  assert.equal(title.title, "项目");
+  assert.equal(aria.attrs["aria-label"], "项目");
+  assert.equal(ph.placeholder, "项目");
+  assert.equal(tip.attrs["data-tip"], "项目");
+  i18n.saveSettings("en");
+  i18n.applyStatic(root);
+  assert.equal(text.textContent, "Project");
 });
