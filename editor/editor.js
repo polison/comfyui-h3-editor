@@ -204,7 +204,7 @@ function toast(message, bad = false, action = null) {
   }
   const dismiss = document.createElement("button");
   dismiss.className = "toast-close";
-  dismiss.setAttribute("aria-label", "Dismiss");
+  dismiss.setAttribute("aria-label", i18n.t("Dismiss"));
   dismiss.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
   dismiss.addEventListener("click", close);
   el.append(dismiss);
@@ -221,7 +221,7 @@ function toast(message, bad = false, action = null) {
   wait();
 }
 
-const undoAction = { label: "Undo", run: () => restore(undo, redo) };
+const undoAction = { label: i18n.t("Undo"), run: () => restore(undo, redo) };
 
 async function api(path, options) {
   const response = await fetch("/h3take/api" + path, options);
@@ -294,8 +294,8 @@ function adopt(project, { external = false } = {}) {
     if (state.jobs.has(id)) continue;
     const clip = clipOf(job.clip);
     if (!clip) continue;
-    if (clip.takes.some((t) => t.id === job.take)) toast(clip.name + " is ready.");
-    else if (clip.error && !job.reported) toast(clip.name + ": " + clip.error, true);
+    if (clip.takes.some((t) => t.id === job.take)) toast(i18n.t("{name} is ready.", { name: clip.name }));
+    else if (clip.error && !job.reported) toast(i18n.t("{name}: {error}", { name: clip.name, error: clip.error }), true);
   }
   renderAll();
   ensureStrips();
@@ -328,7 +328,7 @@ async function fillTranslations(language, force = false) {
   if (!writer.ready(given)) {
     if (!noModelTold) {
       noModelTold = true;
-      toast("Some fields have no translation for the prompt to read. Set up a language model in Writing setup, or use Translate fields.");
+      toast(i18n.t("Some fields have no translation for the prompt to read. Set up a language model in Writing setup, or use Translate fields."));
     }
     return;
   }
@@ -476,7 +476,7 @@ function placeTakeAsClip(source, takeId, start = sceneEnd()) {
   save();
   selectClip(clip.id, item.id);
   seek(item.start);
-  toast("Added " + clip.name + " to the timeline.", false, undoAction);
+  toast(i18n.t("Added {name} to the timeline.", { name: clip.name }), false, undoAction);
   return item;
 }
 
@@ -542,7 +542,7 @@ function slipSelected(frames) {
   const room = item && takeRoom(item);
   if (!room) return;
   if (!room.before && !room.after) {
-    toast("This clip already shows its whole take, so there is nothing to slip.");
+    toast(i18n.t("This clip already shows its whole take, so there is nothing to slip."));
     return;
   }
   checkpoint();
@@ -635,14 +635,14 @@ function shiftFrom(frame, by, skip = null) {
 function continuedTrack(source, item, mode, frames, out = item.out) {
   if (!source.track) return null;
   if (speedOf(item) !== 1) {
-    toast("Set " + source.name + " to 100% speed to continue its track.", true);
+    toast(i18n.t("Set {name} to 100% speed to continue its track.", { name: source.name }), true);
     return false;
   }
   const from = mode === "extend_before"
     ? source.track.from + (item.in - (frames - HOLD)) / FPS
     : source.track.from + (out - HOLD) / FPS;
   if (from < -1e-6) {
-    toast("The track starts " + (-from).toFixed(2) + " s too late for this extension.", true);
+    toast(i18n.t("The track starts {s} s too late for this extension.", { s: (-from).toFixed(2) }), true);
     return false;
   }
   return { ...source.track, from: Math.round(Math.max(0, from) * 1e6) / 1e6 };
@@ -788,7 +788,7 @@ function isFileDrag(event) {
 async function importFootageFiles(files, { place = true, start = null, bin = undefined } = {}) {
   const list = [...(files || [])].filter(isFootageFile);
   if (!list.length) {
-    toast("Drop a video (MP4, MOV, WebM, MKV) or a picture (PNG, JPEG, WebP).", true);
+    toast(i18n.t("Drop a video (MP4, MOV, WebM, MKV) or a picture (PNG, JPEG, WebP)."), true);
     return [];
   }
   const folder = state.folder;
@@ -892,7 +892,7 @@ async function grabVoice(person) {
   const item = itemAt(state.playhead);
   const take = activeTake(clipOf(item?.clip));
   if (!take) {
-    toast("Move the playhead over a clip where they speak, then press Use the clip under the playhead.");
+    toast(i18n.t("Move the playhead over a clip where they speak, then press Use the clip under the playhead."));
     return;
   }
   try {
@@ -987,7 +987,7 @@ function voiceSection(person) {
   button("Use the clip under the playhead", () => grabVoice(person));
   box.append(ways);
   box.append(field("How they sound", voiceTimbre(person), (v) => setVoiceTimbre(person, v), {
-    area: true, translate: true, placeholder: "A low, husky voice",
+    area: true, translate: true, placeholder: i18n.t("A low, husky voice"),
   }));
   const langRow = document.createElement("label");
   langRow.className = "field";
@@ -1039,7 +1039,7 @@ function pickFile(input) {
 
 async function addCastFiles(files) {
   const list = [...(files || [])].filter(isPictureFile);
-  if (!list.length) return toast("Drop a PNG, JPEG or WebP picture to add to Cast.", true);
+  if (!list.length) return toast(i18n.t("Drop a PNG, JPEG or WebP picture to add to Cast."), true);
   try {
     let lastPerson = null;
     for (const file of list) {
@@ -1131,7 +1131,7 @@ function dropTarget(element, take, what = "a picture") {
     depth = 0;
     element.classList.remove("drop-hot");
     const file = [...event.dataTransfer.files].find((f) => /^image\/(png|jpeg|webp)$/.test(f.type));
-    if (!file) return toast("Drop " + what + ": a PNG, JPEG or WebP file.", true);
+    if (!file) return toast(i18n.t("Drop {what}: a PNG, JPEG or WebP file.", { what }), true);
     take(file);
   });
 }
@@ -1142,7 +1142,7 @@ async function grabFrame(clip, side) {
   const item = alone ? null : itemAt(state.playhead);
   const take = comparisonTakes(alone)?.a || activeTake(alone || clipOf(item?.clip));
   if (!take) {
-    toast("Move the playhead over a rendered clip, then press Use playhead frame.");
+    toast(i18n.t("Move the playhead over a rendered clip, then press Use playhead frame."));
     return;
   }
   try {
@@ -1178,14 +1178,14 @@ function frameSlot(clip, side, label) {
   ways.className = "ways";
   text.append(title, ways);
   if (clip[side]) {
-    slot.title = "Drop a picture here to replace the " + label.toLowerCase();
+    slot.title = i18n.t("Drop a picture here to replace the {label}", { label: label.toLowerCase() });
     ways.append(
       iconButton("upload", "Replace the " + label.toLowerCase(), () => uploadFrame(clip, side)),
       iconButton("close", "Remove the " + label.toLowerCase(), () => setClipFrame(clip, side, null)),
     );
   } else {
     picture.append(icon("picture"));
-    slot.title = "Drop a picture here to start or end the shot on it";
+    slot.title = i18n.t("Drop a picture here to start or end the shot on it");
     ways.append(
       iconButton("grab", "Use the frame at the playhead as the " + label.toLowerCase(), () => grabFrame(clip, side)),
       iconButton("upload", "Upload a picture as the " + label.toLowerCase(), () => uploadFrame(clip, side)),
@@ -1208,7 +1208,7 @@ function inputPicture(clip, key, asset, label) {
   button.type = "button";
   button.className = "input-picture";
   button.setAttribute("aria-label", "Review " + label.toLowerCase());
-  button.title = "Review " + label.toLowerCase();
+  button.title = i18n.t("Review {label}", { label: label.toLowerCase() });
   const image = document.createElement("img");
   image.alt = "";
   image.src = assetUrl(asset);
@@ -1276,7 +1276,7 @@ function castPicker(clip) {
     pick.addEventListener("click", () => {
       const isOn = (clip.cast || []).includes(person.id);
       if (isOn && castIn(clip.action).includes(person.id)) {
-        toast("Remove @" + person.name + " from What happens to drop them from this clip.");
+        toast(i18n.t("Remove @{name} from What happens to drop them from this clip.", { name: person.name }));
         return;
       }
       checkpoint();
@@ -1288,7 +1288,7 @@ function castPicker(clip) {
   }
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = "Write @" + pictured[0].name + " in What happens to place them in the shot.";
+  hint.textContent = i18n.t("Write @{name} in What happens to place them in the shot.", { name: pictured[0].name });
   return [title, picks, hint];
 }
 
@@ -1386,9 +1386,9 @@ function clipLineRow(clip, line, index) {
   row.append(head);
 
   row.append(field("Delivery", line.delivery || "", (v) => { line.delivery = v; save(); },
-    { placeholder: "shyly, almost a whisper" }));
+    { placeholder: i18n.t("shyly, almost a whisper") }));
   row.append(field("Says", line.dialogue || "", (v) => { line.dialogue = v; save(); },
-    { area: true, placeholder: "The words this line speaks. Not translated." }));
+    { area: true, placeholder: i18n.t("The words this line speaks. Not translated.") }));
   return row;
 }
 
@@ -1425,7 +1425,7 @@ function renderCast() {
   const list = $("cast");
   const cast = state.project.cast || [];
   if (!cast.length) {
-    list.innerHTML = '<p class="empty">Add a picture of a person or place to keep them the same across clips, or a voice for a narrator.</p>';
+    list.innerHTML = '<p class="empty">' + i18n.t("Add a picture of a person or place to keep them the same across clips, or a voice for a narrator.") + '</p>';
     list.style.display = "block";
     return;
   }
@@ -1614,18 +1614,18 @@ function refmodSection(person) {
     const sRow = document.createElement("div");
     sRow.className = "refmod-strength-row";
     const sLabel = document.createElement("span");
-    sLabel.textContent = "Strength";
+    sLabel.textContent = i18n.t("Strength");
     sRow.append(sLabel, strengthSlider("RefMod strength", person.name + " RefMod strength", strength, [0, 1], 1,
       (v) => { if (person.refmod) person.refmod.strength = v; }));
     parts.push(sRow);
   }
   const hint = document.createElement("p");
   hint.className = "hint";
-  if (!state.refmods.installed) hint.textContent = "Renders leave this RefMod out: the ComfyUI-MiniMaxH3Mod pack is not installed.";
-  else if (current && !known) hint.textContent = "Renders leave it out until " + current + " is in models/refmods.";
-  else if (!state.refmods.files.length) hint.textContent = "No RefMods in models/refmods yet. Add a .safetensors file there and press Refresh, or make one with the pack's Create H3 RefMod node.";
-  else if (person.refmod && !person.file) hint.textContent = "With no picture, shots render on the prompt-only model, so describe them in their description. A whole RefMod can make drafts several times slower.";
-  else hint.textContent = "A reference saved with the ComfyUI-MiniMaxH3Mod pack, added to every shot with " + person.name + ". A whole RefMod can make drafts several times slower.";
+  if (!state.refmods.installed) hint.textContent = i18n.t("Renders leave this RefMod out: the ComfyUI-MiniMaxH3Mod pack is not installed.");
+  else if (current && !known) hint.textContent = i18n.t("Renders leave it out until {name} is in models/refmods.", { name: current });
+  else if (!state.refmods.files.length) hint.textContent = i18n.t("No RefMods in models/refmods yet. Add a .safetensors file there and press Refresh, or make one with the pack's Create H3 RefMod node.");
+  else if (person.refmod && !person.file) hint.textContent = i18n.t("With no picture, shots render on the prompt-only model, so describe them in their description. A whole RefMod can make drafts several times slower.");
+  else hint.textContent = i18n.t("A reference saved with the ComfyUI-MiniMaxH3Mod pack, added to every shot with {name}. A whole RefMod can make drafts several times slower.", { name: person.name });
   parts.push(hint);
   if (state.refmods.installed && person.file) {
     const making = current && !known;
@@ -1773,7 +1773,7 @@ const castMention = (() => {
     mirror.style.overflowWrap = isArea ? "break-word" : "normal";
     mirror.textContent = el.value.slice(0, pos);
     const mark = document.createElement("span");
-    mark.textContent = i18n.t("\u200b");
+    mark.textContent = "\u200b";
     mirror.append(mark);
     const rect = el.getBoundingClientRect();
     const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4 || 18;
@@ -1992,7 +1992,7 @@ async function makeRefmod(person) {
     const name = reply.results[0].refmod;
     adopt(await api("/project/" + state.folder));
     renderAll();
-    toast("Making a RefMod from the pictures of " + person.name + ". It takes a minute or so.");
+    toast(i18n.t("Making a RefMod from the pictures of {name}. It takes a minute or so.", { name: person.name }));
     for (let tries = 0; tries < 90; tries++) {
       await new Promise((done) => setTimeout(done, 4000));
       const refmods = await api("/refmods");
@@ -2001,10 +2001,10 @@ async function makeRefmod(person) {
       syncRefmodMenu();
       renderCast();
       renderInspector();
-      toast("The RefMod of " + person.name + " is ready. New renders with " + person.name + " use it.");
+      toast(i18n.t("The RefMod of {name} is ready. New renders with {name} use it.", { name: person.name }));
       return;
     }
-    toast("The RefMod of " + person.name + " has not appeared yet. Look at the ComfyUI log if it does not.", true);
+    toast(i18n.t("The RefMod of {name} has not appeared yet. Look at the ComfyUI log if it does not.", { name: person.name }), true);
   } catch (error) {
     toast(error.message, true);
   }
@@ -2045,7 +2045,7 @@ function openRefmodPicker() {
     const filter = document.createElement("input");
     filter.type = "search";
     filter.className = "refmod-search";
-    filter.placeholder = "Filter RefMods…";
+    filter.placeholder = i18n.t("Filter RefMods…");
     filter.setAttribute("aria-label", i18n.t("Filter RefMods"));
     filter.value = query;
     const count = document.createElement("span");
@@ -2058,7 +2058,7 @@ function openRefmodPicker() {
     refresh.addEventListener("click", async () => {
       refreshing = true;
       refresh.disabled = true;
-      refresh.lastChild.textContent = "Refreshing…";
+      refresh.lastChild.textContent = i18n.t("Refreshing…");
       await refreshRefmods();
       refreshing = false;
       if ($("panelDialog").open) drawPanelDialog();
@@ -2067,10 +2067,10 @@ function openRefmodPicker() {
     bar.append(count, refresh);
 
     if (!files.length) {
-      count.textContent = "0 RefMods";
+      count.textContent = i18n.t("0 RefMods");
       const empty = document.createElement("p");
       empty.className = "hint refmod-empty";
-      empty.textContent = "No RefMod files found in ComfyUI/models/refmods yet. Add .safetensors RefMods there (with optional same-name .png or .jpg previews) and press Refresh.";
+      empty.textContent = i18n.t("No RefMod files found in ComfyUI/models/refmods yet. Add .safetensors RefMods there (with optional same-name .png or .jpg previews) and press Refresh.");
       return [bar, empty];
     }
 
@@ -2106,7 +2106,7 @@ function openRefmodPicker() {
       if (owner) {
         const tag = document.createElement("span");
         tag.className = "refmod-used";
-        tag.textContent = "In cast · " + owner;
+        tag.textContent = i18n.t("In cast · {owner}", { owner });
         meta.append(tag);
       }
 
@@ -2130,7 +2130,7 @@ function openRefmodPicker() {
         ? shown + " of " + files.length + (files.length === 1 ? " RefMod" : " RefMods")
         : files.length + (files.length === 1 ? " RefMod" : " RefMods");
       emptyFilter.hidden = shown > 0;
-      emptyFilter.textContent = shown ? "" : "No RefMods match \"" + query.trim() + "\".";
+      emptyFilter.textContent = shown ? "" : i18n.t("No RefMods match {query}.", { query: "\"" + query.trim() + "\"" });
     };
 
     for (const row of cards) grid.append(row.card);
@@ -2142,7 +2142,7 @@ function openRefmodPicker() {
 
     const tip = document.createElement("p");
     tip.className = "hint";
-    tip.textContent = "Pick a RefMod to add it to Cast. Same-name .png, .jpg or .webp images beside .safetensors files in models/refmods show as previews.";
+    tip.textContent = i18n.t("Pick a RefMod to add it to Cast. Same-name .png, .jpg or .webp images beside .safetensors files in models/refmods show as previews.");
     return [bar, grid, emptyFilter, tip];
   }, false);
   $("panelDialog").classList.add("catalog");
@@ -2293,7 +2293,7 @@ function castViewSelect(person, index, label, onChange) {
   const select = document.createElement("select");
   select.className = "picture-view";
   select.setAttribute("aria-label", label);
-  select.title = "Direction tag for Sprite Draft view routing";
+  select.title = i18n.t("Direction tag for Sprite Draft view routing");
   for (const [val, text] of CAST_VIEWS) select.append(new Option(text, val));
   select.value = current;
   select.addEventListener("click", (event) => event.stopPropagation());
@@ -2310,13 +2310,13 @@ function castViewSelect(person, index, label, onChange) {
 async function addPicturesToPerson(person, rawFiles, { onStart = null, onEnd = null, onAdded = null } = {}) {
   const files = [...(rawFiles || [])].filter(isPictureFile);
   if (!files.length) {
-    toast("Drop or choose PNG, JPEG or WebP pictures.", true);
+    toast(i18n.t("Drop or choose PNG, JPEG or WebP pictures."), true);
     return;
   }
   const existing = castPicturesOf(person);
   const room = Math.max(0, CAST_PICTURES - existing.length);
   if (!room) {
-    toast(person.name + " already has " + CAST_PICTURES + " pictures. Replace or remove one first.", true);
+    toast(i18n.t("{name} already has {n} pictures. Replace or remove one first.", { name: person.name, n: CAST_PICTURES }), true);
     return;
   }
   const toUpload = files.slice(0, room);
@@ -2345,7 +2345,7 @@ async function replacePersonPicture(person, index, { onReplaced = null } = {}) {
   const file = await pickFile($("castFile"));
   if (!file) return false;
   if (!isPictureFile(file)) {
-    toast("Choose a PNG, JPEG or WebP picture.", true);
+    toast(i18n.t("Choose a PNG, JPEG or WebP picture."), true);
     return false;
   }
   try {
@@ -2355,7 +2355,7 @@ async function replacePersonPicture(person, index, { onReplaced = null } = {}) {
     save();
     onReplaced?.(index);
     renderAll();
-    toast("Replaced " + (index === 0 ? "main picture" : "picture #" + (index + 1)) + " of " + person.name + ".", false, undoAction);
+    toast(i18n.t("Replaced {what} of {name}.", { what: index === 0 ? i18n.t("main picture") : i18n.t("picture #{n}", { n: index + 1 }), name: person.name }), false, undoAction);
     return true;
   } catch (error) {
     toast(error.message, true);
@@ -2600,7 +2600,7 @@ function openCastLightbox(personId, startIndex = 0, { onSelect = null } = {}) {
       save();
       renderAll();
       draw();
-      toast("Promoted to main picture for " + person.name + ".", false, undoAction);
+      toast(i18n.t("Promoted to main picture for {name}.", { name: person.name }), false, undoAction);
     }
   };
   const onReplace = async () => {
@@ -2613,7 +2613,7 @@ function openCastLightbox(personId, startIndex = 0, { onSelect = null } = {}) {
     const person = live();
     if (!person) return;
     if (!canRemoveCastPicture(person)) {
-      toast("A picture-only cast member needs at least one picture. Use Replace instead.", true);
+      toast(i18n.t("A picture-only cast member needs at least one picture. Use Replace instead."), true);
       return;
     }
     checkpoint();
@@ -2624,7 +2624,7 @@ function openCastLightbox(personId, startIndex = 0, { onSelect = null } = {}) {
       renderAll();
       if (!remaining) dialog.close();
       else draw();
-      toast("Removed picture from " + person.name + ".", false, undoAction);
+      toast(i18n.t("Removed picture from {name}.", { name: person.name }), false, undoAction);
     }
   };
   const onClose = () => dialog.close();
@@ -2686,7 +2686,7 @@ function removePerson(person) {
   if (state.person === person.id) state.person = null;
   save();
   renderAll();
-  toast("Removed " + person.name + " from the cast.", false, undoAction);
+  toast(i18n.t("Removed {name} from the cast.", { name: person.name }), false, undoAction);
 }
 
 function renderPerson(panel, person) {
@@ -2714,7 +2714,7 @@ function renderPerson(panel, person) {
   const thumb = document.createElement("button");
   thumb.type = "button";
   thumb.className = "person-thumb";
-  thumb.title = "Edit " + person.name;
+  thumb.title = i18n.t("Edit {name}", { name: person.name });
   thumb.setAttribute("aria-label", "Edit " + person.name);
   thumb.addEventListener("click", () => openPerson(person.id));
   if (person.file) {
@@ -2788,7 +2788,7 @@ function openPerson(id) {
     }
     const pics = castPicturesOf(person);
     if (!pics.length) {
-      toast("Add at least one reference picture first.", true);
+      toast(i18n.t("Add at least one reference picture first."), true);
       return;
     }
     const given = writer.settings();
@@ -2816,7 +2816,7 @@ function openPerson(id) {
         aiState.status = "Described from " + pics.length + (pics.length === 1 ? " picture." : " pictures.") + freed;
         save();
         renderAll();
-        toast("Description filled from reference pictures.", false, undoAction);
+        toast(i18n.t("Description filled from reference pictures."), false, undoAction);
       } else {
         aiState.suggestion = made;
         aiState.status = "Generated from " + pics.length + (pics.length === 1 ? " picture." : " pictures.") + " Review before replacing." + freed;
@@ -2939,7 +2939,7 @@ function openPerson(id) {
             selectedIndex = 0;
             save();
             renderAll();
-            toast("Promoted to main picture for " + person.name + ".", false, undoAction);
+            toast(i18n.t("Promoted to main picture for {name}.", { name: person.name }), false, undoAction);
           }
         });
         barLeft.append(mainBtn);
@@ -2953,7 +2953,7 @@ function openPerson(id) {
           selectedIndex = Math.max(0, Math.min(selectedIndex, castPicturesOf(person).length - 1));
           save();
           renderAll();
-          toast("Removed picture from " + person.name + ".", false, undoAction);
+          toast(i18n.t("Removed picture from {name}.", { name: person.name }), false, undoAction);
         }
       });
       removeBtn.classList.add("cast-stage-remove");
@@ -3089,7 +3089,7 @@ function openPerson(id) {
               if (selectedIndex >= afterLen) selectedIndex = Math.max(0, afterLen - 1);
               save();
               renderAll();
-              toast("Removed picture from " + person.name + ".", false, undoAction);
+              toast(i18n.t("Removed picture from {name}.", { name: person.name }), false, undoAction);
             }
           });
           quickActions.append(qRemove);
@@ -3185,7 +3185,7 @@ function openPerson(id) {
       emptyDrop.append(
         icon("picture"),
         Object.assign(document.createElement("b"), { textContent: i18n.t("No reference pictures yet")}),
-        Object.assign(document.createElement("span"), { textContent: "Drop PNG, JPEG or WebP files here, or add up to " + CAST_PICTURES + " pictures." }),
+        Object.assign(document.createElement("span"), { textContent: i18n.t("Drop PNG, JPEG or WebP files here, or add up to {n} pictures.", { n: CAST_PICTURES }) }),
       );
       const emptyAddBtn = document.createElement("button");
       emptyAddBtn.type = "button";
@@ -3279,7 +3279,7 @@ function openPerson(id) {
       descInput.id = descId;
       descInput.className = "big";
       descInput.dataset.key = "What they look like";
-      descInput.placeholder = "Describe enduring visual traits (age, face, hair, clothing, key details) — or generate from pictures.";
+      descInput.placeholder = i18n.t("Describe enduring visual traits (age, face, hair, clothing, key details) — or generate from pictures.");
       const descSlot = readlang.slot(state.project, person.description);
       descInput.value = readlang.shown(state.project, person.description);
       descInput.addEventListener("focus", () => checkpoint(), { once: true });
@@ -3294,13 +3294,13 @@ function openPerson(id) {
         ? field("What they look like", person.description, (v) => (person.description = v), {
             big: true,
             translate: true,
-            placeholder: "Describe enduring visual traits (age, face, hair, clothing, key details).",
+            placeholder: i18n.t("Describe enduring visual traits (age, face, hair, clothing, key details)."),
           })
         // A voice-only member's description is who they are; their timbre lives in the Voice section.
         : field("Who they are", person.description, (v) => (person.description = v), {
             area: true,
             translate: true,
-            placeholder: "A warm, calm female narrator",
+            placeholder: i18n.t("A warm, calm female narrator"),
           });
     }
 
@@ -3350,7 +3350,7 @@ function openPerson(id) {
         aiState.status = "Replaced description.";
         save();
         renderAll();
-        toast("Updated description for " + livePerson.name + ".", false, undoAction);
+        toast(i18n.t("Updated description for {name}.", { name: livePerson.name }), false, undoAction);
       });
 
       const appendBtn = document.createElement("button");
@@ -3367,7 +3367,7 @@ function openPerson(id) {
         aiState.status = "Appended to description.";
         save();
         renderAll();
-        toast("Appended description for " + livePerson.name + ".", false, undoAction);
+        toast(i18n.t("Appended description for {name}.", { name: livePerson.name }), false, undoAction);
       });
 
       const retryBtn = document.createElement("button");
@@ -3415,17 +3415,17 @@ function mergeWithNext() {
   const next = item && followingItem(item);
   if (!item || !next || !activeTake(clipOf(next.clip))) return;
   if (next.start !== itemEnd(item)) {
-    toast("Put the two clips side by side to merge them.", true);
+    toast(i18n.t("Put the two clips side by side to merge them."), true);
     return;
   }
   const away = Math.ceil(MERGE_FRAMES / 2);
   const rest = MERGE_FRAMES - away;
   if (speedOf(item) !== 1 || speedOf(next) !== 1) {
-    toast("Set both clips to 100% speed to merge them.", true);
+    toast(i18n.t("Set both clips to 100% speed to merge them."), true);
     return;
   }
   if (item.out - item.in < HOLD + away || next.out - next.in < HOLD + rest) {
-    toast("Both clips need at least " + (HOLD + away) + " frames on the timeline to merge.", true);
+    toast(i18n.t("Both clips need at least {n} frames on the timeline to merge.", { n: HOLD + away }), true);
     return;
   }
   const track = continuedTrack(clipOf(item.clip), item, "bridge", 0, item.out - away);
@@ -3528,7 +3528,7 @@ function restoreHandover(item, clip = clipOf(item.clip)) {
 function rippleDelete() {
   const item = state.project.timeline.find((i) => i.id === state.item);
   if (!item) {
-    toast("Select a clip on the timeline first.");
+    toast(i18n.t("Select a clip on the timeline first."));
     return;
   }
   checkpoint();
@@ -3740,7 +3740,7 @@ function deleteBin(bin) {
   save();
   renderAll();
   const kept = freed.length === 1 ? " Its clip stays in the list." : freed.length ? " Its " + freed.length + " clips stay in the list." : "";
-  toast("Deleted " + bin.name + "." + kept, false, undoAction);
+  toast(i18n.t("Deleted {name}.{kept}", { name: bin.name, kept }), false, undoAction);
 }
 
 function fileClip(clip, binId) {
@@ -3770,7 +3770,7 @@ function deleteClip(clip) {
   if (!state.project.timeline.some((i) => i.id === state.item)) state.item = null;
   save();
   renderAll();
-  toast("Deleted " + clip.name + (placed.length ? " and took it off the timeline" : "") + ".", false, undoAction);
+  toast(i18n.t("Deleted {name}{rest}.", { name: clip.name, rest: placed.length ? i18n.t(" and took it off the timeline") : "" }), false, undoAction);
 }
 
 function trashButton(label, onClick) {
@@ -3954,7 +3954,7 @@ function openCatalog() {
     if (!rows.length) {
       const empty = document.createElement("p");
       empty.className = "hint";
-      empty.textContent = "No one in the catalog yet. Select a cast member, then press Save beside Catalog, and any project can bring them in.";
+      empty.textContent = i18n.t("No one in the catalog yet. Select a cast member, then press Save beside Catalog, and any project can bring them in.");
       return [empty];
     }
     const grid = document.createElement("div");
@@ -4009,8 +4009,8 @@ function openCatalog() {
       });
       const spread = document.createElement("button");
       spread.className = "quiet small";
-      spread.textContent = "Update every project";
-      spread.title = "Bring every project's copy of " + entry.name + " up to this version. Copies changed in their project are left alone";
+      spread.textContent = i18n.t("Update every project");
+      spread.title = i18n.t("Bring every project's copy of {name} up to this version. Copies changed in their project are left alone", { name: entry.name });
       spread.addEventListener("click", async () => {
         try {
           await flush();
@@ -4027,7 +4027,7 @@ function openCatalog() {
       });
       const remove = document.createElement("button");
       remove.className = removing === entry.id ? "primary danger small" : "icon delete";
-      if (removing === entry.id) remove.textContent = "Remove for good";
+      if (removing === entry.id) remove.textContent = i18n.t("Remove for good");
       else remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.8 11.6a1.6 1.6 0 0 0 1.6 1.4h6.2a1.6 1.6 0 0 0 1.6-1.4L17.5 7"/><path d="M10.2 10.8v5.6M13.8 10.8v5.6"/></svg>';
       const removeWords = "Remove " + entry.name + " from the catalog. Projects keep their own copies";
       remove.setAttribute("aria-label", removeWords);
@@ -4043,7 +4043,7 @@ function openCatalog() {
           state.catalog = (await postJson("/cast-catalog/remove", { id: entry.id })).cast || [];
           removing = null;
           renderInspector();
-          toast("Removed " + entry.name + " from the catalog. Projects keep their own copies.");
+          toast(i18n.t("Removed {name} from the catalog. Projects keep their own copies.", { name: entry.name }));
         } catch (error) {
           toast(error.message, true);
         }
@@ -4089,11 +4089,11 @@ $("assetFile").addEventListener("change", async (event) => {
       state.project.assets = state.project.assets || [];
       state.project.assets.push({ id: uid("a"), kind: kindOfFile(file.name), file: asset.file, subfolder: asset.subfolder });
       save();
-      toast("Added to this project's assets.");
+      toast(i18n.t("Added to this project's assets."));
     } else {
       await api("/assets", { method: "POST", body: form });
       await loadAssets();
-      toast("Added to the asset library.");
+      toast(i18n.t("Added to the asset library."));
     }
   } catch (error) {
     toast(error.message, true);
@@ -4120,13 +4120,13 @@ function openAssets(options = {}) {
       save();
       $("panelDialog").close();
       renderAll();
-      toast("Added the picture to " + target.name + ".", false, undoAction);
+      toast(i18n.t("Added the picture to {name}.", { name: target.name }), false, undoAction);
     } else if (row.kind === "audio") {
       setVoiceFile(target, { file: row.file, subfolder: row.subfolder });
       $("panelDialog").close();
       toast(target.name + " now speaks with the library's sound.", false, undoAction);
     } else {
-      toast("A video is not a picture or a voice yet.", true);
+      toast(i18n.t("A video is not a picture or a voice yet."), true);
     }
   };
   openPanelDialog(person ? "Take from the library" : "Asset library", () => {
@@ -4185,8 +4185,8 @@ function openAssets(options = {}) {
         input.type = "text";
         input.className = "tag-edit";
         input.value = tagText(row);
-        input.placeholder = "tags, separated by commas";
-        input.setAttribute("aria-label", "Edit the tags");
+        input.placeholder = i18n.t("tags, separated by commas");
+        input.setAttribute("aria-label", i18n.t("Edit the tags"));
         let kept = false;
         const keep = () => { if (!kept) { kept = true; keepTags(row, input.value); } };
         input.addEventListener("keydown", (event) => {
@@ -4200,7 +4200,7 @@ function openAssets(options = {}) {
       const facts = document.createElement("button");
       facts.type = "button";
       facts.className = "catalog-facts tag-edit";
-      facts.title = "Edit the tags";
+      facts.title = i18n.t("Edit the tags");
       facts.textContent = row.kind + (tagText(row) ? " · " + tagText(row) : "");
       facts.addEventListener("click", () => { editing = row.id; removing = null; drawPanelDialog(); });
       return facts;
@@ -4218,7 +4218,7 @@ function openAssets(options = {}) {
       } else if (row.kind === "video") {
         picture = document.createElement("span");
         picture.className = "video-mark";
-        picture.textContent = "VIDEO";
+        picture.textContent = i18n.t("VIDEO");
       } else {
         picture = document.createElement("span");
         picture.className = "voice-mark";
@@ -4246,7 +4246,7 @@ function openAssets(options = {}) {
           attach.type = "button";
           attach.className = (on ? "primary" : "quiet") + " small";
           attach.textContent = on ? "Attached" : "Attach to clip";
-          attach.title = "A floating asset rides along with the selected clip";
+          attach.title = i18n.t("A floating asset rides along with the selected clip");
           attach.addEventListener("click", () => {
             checkpoint();
             clip.assets = on ? clip.assets.filter((id) => id !== row.id) : [...(clip.assets || []), row.id];
@@ -4258,11 +4258,11 @@ function openAssets(options = {}) {
         const remove = document.createElement("button");
         if (removing === row.id) {
           remove.className = "primary danger small";
-          remove.textContent = "Remove for good";
+          remove.textContent = i18n.t("Remove for good");
         } else {
           remove.className = "icon delete";
           remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.8 11.6a1.6 1.6 0 0 0 1.6 1.4h6.2a1.6 1.6 0 0 0 1.6-1.4L17.5 7"/><path d="M10.2 10.8v5.6M13.8 10.8v5.6"/></svg>';
-          remove.setAttribute("aria-label", "Remove this asset");
+          remove.setAttribute("aria-label", i18n.t("Remove this asset"));
           remove.title = scope === "global" ? "Remove from the library. Projects keep their own copies" : "Remove from this project";
         }
         remove.addEventListener("click", async () => {
@@ -4275,13 +4275,13 @@ function openAssets(options = {}) {
           try {
             if (scope === "global") {
               state.assets = (await postJson("/assets/remove", { id: row.id })).assets || [];
-              toast("Removed from the library. Projects keep their own copies.");
+              toast(i18n.t("Removed from the library. Projects keep their own copies."));
             } else {
               checkpoint();
               state.project.assets = (state.project.assets || []).filter((r) => r.id !== row.id);
               if (clip) clip.assets = (clip.assets || []).filter((id) => id !== row.id);
               save();
-              toast("Removed from this project.");
+              toast(i18n.t("Removed from this project."));
             }
           } catch (error) {
             toast(error.message, true);
@@ -4750,7 +4750,7 @@ function textEncoderControl({ showHint = false } = {}) {
   const wrap = document.createElement("label");
   wrap.className = "choice";
   const title = document.createElement("span");
-  title.textContent = "Text encoder";
+  title.textContent = i18n.t("Text encoder");
   const select = document.createElement("select");
   select.dataset.key = "Text encoder";
 
@@ -4793,7 +4793,7 @@ function textEncoderControl({ showHint = false } = {}) {
     const addrWrap = document.createElement("label");
     addrWrap.className = "choice";
     const addrTitle = document.createElement("span");
-    addrTitle.textContent = "Server address";
+    addrTitle.textContent = i18n.t("Server address");
     const input = document.createElement("input");
     input.type = "text";
     input.spellcheck = false;
@@ -4836,7 +4836,7 @@ function textEncoderControl({ showHint = false } = {}) {
     if (showHint && adapters.length) {
       const hint = document.createElement("p");
       hint.className = "hint";
-      hint.textContent = "Pick a local encoder or a Universal Conditioner adapter to offload prompt encoding to a server.";
+      hint.textContent = i18n.t("Pick a local encoder or a Universal Conditioner adapter to offload prompt encoding to a server.");
       out.push(hint);
     }
   }
@@ -4893,7 +4893,7 @@ function modelSummary(row) {
   const steps = (quality) => (custom && row.steps?.[quality]) || base.steps?.[quality] || "?";
   const lora = custom && row.lora === false ? null : base.lora;
   const parts = [
-    steps("draft") + " and " + steps("final") + " steps",
+    i18n.t("{a} and {b} steps", { a: steps("draft"), b: steps("final") }),
     ((custom && row.sampler) || base.sampler || "") + " / " + ((custom && row.scheduler) || base.scheduler || "simple"),
   ];
   if (lora) parts.push("adds " + fileName(lora) + (base.lora_text ? " and " + fileName(base.lora_text) : ""));
@@ -4961,7 +4961,7 @@ function renderModels() {
     }, { type: "number", placeholder: String(base.steps?.[quality] ?? "") });
     const pair = document.createElement("div");
     pair.className = "halves";
-    pair.append(steps("draft", "Draft steps"), steps("final", "Final steps"));
+    pair.append(steps("draft", i18n.t("Draft steps")), steps("final", i18n.t("Final steps")));
     const set = (key) => (value) => {
       if (value) live(row.id)[key] = value;
       else delete live(row.id)[key];
@@ -5000,14 +5000,14 @@ function renderModels() {
       keep.append(box, label);
       const why = document.createElement("p");
       why.className = "hint";
-      why.textContent = "Untick it for a checkpoint that already has its turbo built in.";
+      why.textContent = i18n.t("Untick it for a checkpoint that already has its turbo built in.");
       children.push(keep, why);
     }
     children.push(pair, choice("Sampler", [["", "As " + base.title + ": " + (base.sampler || "")], ...state.samplers.map((n) => [n, n])], row.sampler || "", set("sampler")));
     if (/hyperflow/i.test(fileName(row.unet)) || /\.gguf$/i.test(row.unet)) {
       const own = document.createElement("p");
       own.className = "hint";
-      own.textContent = "A HyperFlow file samples on its own schedule, so there is no scheduler to pick.";
+      own.textContent = i18n.t("A HyperFlow file samples on its own schedule, so there is no scheduler to pick.");
       children.push(own);
     } else {
       children.push(choice("Scheduler", [["", "As " + base.title + ": " + (base.scheduler || "simple")], ...state.schedulers.map((n) => [n, n])], row.scheduler || "", set("scheduler")));
@@ -5031,7 +5031,7 @@ function renderModels() {
       renderModels();
     }, "quiet");
     keep.disabled = Boolean(same);
-    keep.title = "A preset is offered in every project";
+    keep.title = i18n.t("A preset is offered in every project");
     const go = button(inUse ? "The project renders with it" : "Render the project with it", () => use(row.id), "primary");
     go.disabled = inUse || (shown && !shown.available);
     const spacer = document.createElement("span");
@@ -5066,7 +5066,7 @@ function renderModels() {
     if (row.id === current) {
       const badge = document.createElement("span");
       badge.className = "model-badge";
-      badge.textContent = "In use";
+      badge.textContent = i18n.t("In use");
       side.append(badge);
     }
     side.append(...actions);
@@ -5136,7 +5136,7 @@ function renderModels() {
   }, "quiet");
   const note = document.createElement("span");
   note.className = "model-note";
-  note.textContent = "Any MiniMax H3 checkpoint works: add its file, then set what it renders with.";
+  note.textContent = i18n.t("Any MiniMax H3 checkpoint works: add its file, then set what it renders with.");
   foot.replaceChildren(add, note);
 }
 
@@ -5145,7 +5145,7 @@ function clipModel(clip) {
   const wrap = document.createElement("label");
   wrap.className = "choice";
   const title = document.createElement("span");
-  title.textContent = "Model";
+  title.textContent = i18n.t("Model");
   const select = document.createElement("select");
   select.dataset.key = "Clip model";
   const own = profileOf(clip.profile);
@@ -5169,8 +5169,8 @@ function clipModel(clip) {
   hint.className = "hint";
   const describe = () => {
     const picked = profileOf(select.value);
-    if (!picked) hint.textContent = "Pick another model to render only this clip with it. Takes keep the model that made them.";
-    else if (!picked.available) hint.textContent = "Not installed. Needs " + picked.missing.join(" and ") + ".";
+    if (!picked) hint.textContent = i18n.t("Pick another model to render only this clip with it. Takes keep the model that made them.");
+    else if (!picked.available) hint.textContent = i18n.t("Not installed. Needs {what}.", { what: picked.missing.join(" and ") });
     else hint.textContent = picked.hint + " The next render of this clip uses it. Switching between models loads the new one first, which takes a while.";
   };
   describe();
@@ -5196,7 +5196,7 @@ function strengthSlider(key, label, value, [min, max], usual, onChange) {
   range.type = "range";
   range.dataset.key = key;
   range.setAttribute("aria-label", label);
-  range.title = "Double-click for " + usual.toFixed(2);
+  range.title = i18n.t("Double-click for {value}", { value: usual.toFixed(2) });
   const amount = document.createElement("input");
   amount.type = "number";
   amount.className = "amount";
@@ -5258,7 +5258,7 @@ function startControl(id, name, value, onChange) {
   range.step = 0.01;
   range.dataset.key = "LoRA " + id + " start";
   range.setAttribute("aria-label", name + " joins the render this far in");
-  range.title = "Drag right to let the model set the framing before the LoRA joins. Double-click for at once";
+  range.title = i18n.t("Drag right to let the model set the framing before the LoRA joins. Double-click for at once");
   const amount = document.createElement("input");
   amount.type = "number";
   amount.className = "amount";
@@ -5272,9 +5272,9 @@ function startControl(id, name, value, onChange) {
   const ends = document.createElement("div");
   ends.className = "start-ends";
   const first = document.createElement("span");
-  first.textContent = "First step";
+  first.textContent = i18n.t("First step");
   const last = document.createElement("span");
-  last.textContent = "Last step";
+  last.textContent = i18n.t("Last step");
   ends.append(first, last);
   const say = document.createElement("p");
   say.className = "start-say";
@@ -5335,7 +5335,7 @@ function pickFile2(title, files, hint, favoritesKey = null, show = null) {
   const nameOf = show?.name || loraName;
   const whereOf = show?.where || ((file) => file.replaceAll("\\", "/").split("/").slice(0, -1).join("/"));
   const textOf = show?.text || ((file) => file);
-  search.placeholder = "Search " + files.length + " " + (files.length === 1 ? show?.noun?.[0] || "file" : show?.noun?.[1] || "files");
+  search.placeholder = i18n.t("Search {n} {what}", { n: files.length, what: files.length === 1 ? show?.noun?.[0] || i18n.t("file") : show?.noun?.[1] || i18n.t("files") });
   let active = 0;
   let shown = [];
   return new Promise((resolve) => {
@@ -5362,7 +5362,7 @@ function pickFile2(title, files, hint, favoritesKey = null, show = null) {
       if (!shown.length) {
         const none = document.createElement("p");
         none.className = "empty";
-        none.textContent = "Nothing matches. Try fewer letters.";
+        none.textContent = i18n.t("Nothing matches. Try fewer letters.");
         list.replaceChildren(none);
         return;
       }
@@ -5470,17 +5470,17 @@ function loraSection(clip = null) {
       else state.project.realism = 0;
     }));
     const label = document.createElement("span");
-    label.textContent = "Realism Slider";
+    label.textContent = i18n.t("Realism Slider");
     name.append(box, label);
     const note = document.createElement("span");
     note.className = "lora-note";
     note.textContent = on ? "Finals only" : "Off";
     // Extensions, bridges and merges run half of it: the frames they carry on already have it.
-    note.title = "On finals. Extensions, bridges and merges run it at half this strength: they hold frames that already went through it, and at full strength a chain of them grows harsher with each one.";
+    note.title = i18n.t("On finals. Extensions, bridges and merges run it at half this strength: they hold frames that already went through it, and at full strength a chain of them grows harsher with each one.");
     const reset = document.createElement("button");
     reset.className = "quiet small";
-    reset.textContent = "Reset";
-    reset.title = "Back to " + usual.toFixed(2);
+    reset.textContent = i18n.t("Reset");
+    reset.title = i18n.t("Back to {value}", { value: usual.toFixed(2) });
     reset.hidden = !on || typeof state.project.realism !== "number" || state.project.realism === usual;
     reset.addEventListener("click", () => change(() => delete state.project.realism));
     head.append(name, note, reset);
@@ -5519,8 +5519,8 @@ function loraSection(clip = null) {
     if (!found) {
       const note = document.createElement("span");
       note.className = "lora-note missing";
-      note.textContent = "Not installed";
-      note.title = "Renders leave it out until " + entry.file + " is in models/loras.";
+      note.textContent = i18n.t("Not installed");
+      note.title = i18n.t("Renders leave it out until {file} is in models/loras.", { file: entry.file });
       head.append(note);
     }
     // When it joins: on every step, or only after the first ones have set the composition.
@@ -5567,7 +5567,7 @@ function loraSection(clip = null) {
   } else if (free.length) {
     const add = document.createElement("button");
     add.className = "quiet wide";
-    add.textContent = "Add a LoRA";
+    add.textContent = i18n.t("Add a LoRA");
     add.dataset.key = clip ? "Add a LoRA to this clip" : "Add a LoRA";
     add.addEventListener("click", async () => {
       const file = await pickFile2(clip ? "Add a LoRA to " + clip.name : "Add a LoRA", free,
@@ -5581,7 +5581,7 @@ function loraSection(clip = null) {
   }
   const hint = document.createElement("p");
   hint.className = "hint";
-  if (clip) hint.textContent = "Only this clip samples with these, after the project's. Add one the project also has to give it another strength here, or untick it to leave it out of this clip.";
+  if (clip) hint.textContent = i18n.t("Only this clip samples with these, after the project's. Add one the project also has to give it another strength here, or untick it to leave it out of this clip.");
   else hint.textContent = state.loras.length
     ? "Every new render samples with these, drafts and finals alike. They only work if they were trained on MiniMax H3."
     : "Put LoRAs trained on MiniMax H3 in models/loras, then reload this page to add them here.";
@@ -5732,8 +5732,8 @@ function patchSection() {
     if (!known) {
       const note = document.createElement("span");
       note.className = "lora-note missing";
-      note.textContent = "Not installed";
-      note.title = "Renders leave it out until the pack with the node " + entry.node + " is installed in this ComfyUI.";
+      note.textContent = i18n.t("Not installed");
+      note.title = i18n.t("Renders leave it out until the pack with the node {node} is installed in this ComfyUI.", { node: entry.node });
       head.append(note);
     }
     // The order matters to some patches: each one gets the model as the one above left it.
@@ -5775,10 +5775,10 @@ function patchSection() {
         const lost = document.createElement("div");
         lost.className = "patch-lost";
         const words = document.createElement("span");
-        words.textContent = "The node no longer takes " + stale.join(", ") + ". Renders are refused until " + (stale.length === 1 ? "it is" : "they are") + " dropped.";
+        words.textContent = i18n.t("The node no longer takes {what}. Renders are refused until {they} dropped.", { what: stale.join(", "), they: stale.length === 1 ? "it is" : "they are" });
         const drop = document.createElement("button");
         drop.className = "quiet small";
-        drop.textContent = "Drop";
+        drop.textContent = i18n.t("Drop");
         drop.dataset.key = "Patch " + entry.id + " drop";
         drop.addEventListener("click", () => change(() => {
           for (const n of stale) delete live().inputs[n];
@@ -5811,8 +5811,8 @@ function patchSection() {
         if (changed) {
           const reset = document.createElement("button");
           reset.className = "quiet small";
-          reset.textContent = "Reset";
-          reset.title = "Back to the node's own defaults";
+          reset.textContent = i18n.t("Reset");
+          reset.title = i18n.t("Back to the node's own defaults");
           reset.dataset.key = "Patch " + entry.id + " reset";
           reset.addEventListener("click", () => change(() => {
             // The row stays folded or open as it is: with nothing set, the usual is the other way round.
@@ -5854,12 +5854,12 @@ function patchSection() {
   if (rows.length >= PATCH_LIMIT) {
     const full = document.createElement("p");
     full.className = "hint";
-    full.textContent = "A project takes up to " + PATCH_LIMIT + " model patches. Remove one to add another.";
+    full.textContent = i18n.t("A project takes up to {n} model patches. Remove one to add another.", { n: PATCH_LIMIT });
     children.push(full);
   } else if (state.patches.length) {
     const add = document.createElement("button");
     add.className = "quiet wide";
-    add.textContent = "Add a patch";
+    add.textContent = i18n.t("Add a patch");
     add.dataset.key = "Add a patch";
     add.addEventListener("click", async () => {
       const node = await pickFile2("Add a model patch", state.patches.map((p) => p.node),
@@ -5881,7 +5881,7 @@ function patchSection() {
   }
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = "Every new render puts these on the model, in this order, after the LoRAs. The editor cannot tell whether a patch helps or harms: render a clip with it and without, and compare the time and the picture.";
+  hint.textContent = i18n.t("Every new render puts these on the model, in this order, after the LoRAs. The editor cannot tell whether a patch helps or harms: render a clip with it and without, and compare the time and the picture.");
   children.push(hint);
   const active = rows.filter((r) => r.on !== false && patchOf(r.node)).length;
   return disclosure("Model patches", rows.length > 0, rows.length ? active + " on" : "", children, "patch");
@@ -5958,7 +5958,7 @@ function hybridSection() {
     checkpoint();
     const next = { ...hyb, ...patch };
     if (next.on && (!next.base || !next.overlay || next.base === next.overlay)) {
-      toast("Pick two different .safetensors models for base and overlay.", true);
+      toast(i18n.t("Pick two different .safetensors models for base and overlay."), true);
       return;
     }
     state.project.hybrid = next;
@@ -6021,7 +6021,7 @@ function hybridSection() {
   recipeWrap.className = "hybrid-group";
   const recipeLabel = document.createElement("span");
   recipeLabel.className = "hybrid-label";
-  recipeLabel.textContent = "Preset";
+  recipeLabel.textContent = i18n.t("Preset");
   const recipeGrid = document.createElement("div");
   recipeGrid.className = "hybrid-recipes";
   const activeSet = parseBlockSpec(hyb.blocks);
@@ -6060,7 +6060,7 @@ function hybridSection() {
 
   const mapEl = document.createElement("div");
   mapEl.className = "hybrid-map";
-  mapEl.title = "Click or drag across blocks 0–49 to toggle which blocks come from the overlay model";
+  mapEl.title = i18n.t("Click or drag across blocks 0–49 to toggle which blocks come from the overlay model");
   let dragMode = null;
   const draftSet = new Set(activeSet);
   const cells = [];
@@ -6091,7 +6091,7 @@ function hybridSection() {
     if (dragMode === null) return;
     dragMode = null;
     if (!draftSet.size) {
-      toast("Select at least one block to swap (or uncheck the toggle above to disable).", true);
+      toast(i18n.t("Select at least one block to swap (or uncheck the toggle above to disable)."), true);
       renderInspector();
       return;
     }
@@ -6118,11 +6118,11 @@ function hybridSection() {
   const blocksField = document.createElement("label");
   blocksField.className = "field";
   const blocksLabel = document.createElement("span");
-  blocksLabel.textContent = "Block range";
+  blocksLabel.textContent = i18n.t("Block range");
   const blocksInput = document.createElement("input");
   blocksInput.type = "text";
   blocksInput.value = hyb.blocks;
-  blocksInput.placeholder = "45-49 or 0-10, 45-49";
+  blocksInput.placeholder = i18n.t("45-49 or 0-10, 45-49");
   blocksInput.addEventListener("change", () => {
     const val = blocksInput.value.trim();
     if (!val) { blocksInput.value = hyb.blocks; return; }
@@ -6133,7 +6133,7 @@ function hybridSection() {
   const scopeField = document.createElement("label");
   scopeField.className = "choice";
   const scopeLabel = document.createElement("span");
-  scopeLabel.textContent = "Tensor scope";
+  scopeLabel.textContent = i18n.t("Tensor scope");
   const scopeSelect = document.createElement("select");
   [
     ["adaln", "AdaLN (adaln)"],
@@ -6157,7 +6157,7 @@ function hybridSection() {
   const showStatus = (res) => {
     if (!res) {
       statusEl.className = "hybrid-status";
-      statusEl.textContent = "Checking safetensors headers…";
+      statusEl.textContent = i18n.t("Checking safetensors headers…");
       return;
     }
     if (res.ok) {
@@ -6166,8 +6166,8 @@ function hybridSection() {
       const matchedCount = [...draftSet].filter((idx) => idx < totalBlocks).length;
       countEl.textContent = `${matchedCount} / ${totalBlocks} blocks`;
       statusEl.className = "hybrid-status ok";
-      statusEl.textContent = `Ready · ${res.swaps} tensors (${res.families} families across ${res.blocks_count} blocks: ${res.blocks})`
-        + (res.skipped_count ? ` · ${res.skipped_count} incompatible skipped` : "");
+      statusEl.textContent = i18n.t("Ready · {swaps} tensors ({families} families across {blocks_count} blocks: {blocks})", { swaps: res.swaps, families: res.families, blocks_count: res.blocks_count, blocks: res.blocks })
+        + (res.skipped_count ? i18n.t(" · {n} incompatible skipped", { n: res.skipped_count }) : "");
     } else {
       cells.forEach((cell) => cell.classList.remove("out"));
       statusEl.className = "hybrid-status err";
@@ -6198,7 +6198,7 @@ function hybridSection() {
   const modeField = document.createElement("label");
   modeField.className = "choice";
   const modeLabel = document.createElement("span");
-  modeLabel.textContent = "Conditioning";
+  modeLabel.textContent = i18n.t("Conditioning");
   const modeSelect = document.createElement("select");
   [["ref2va", "ref2va (references)"], ["fl2va", "fl2va (prompt only)"]].forEach(([val, text]) => modeSelect.append(new Option(text, val)));
   modeSelect.value = hyb.checkpoint;
@@ -6208,7 +6208,7 @@ function hybridSection() {
   const dtypeField = document.createElement("label");
   dtypeField.className = "choice";
   const dtypeLabel = document.createElement("span");
-  dtypeLabel.textContent = "Weight dtype";
+  dtypeLabel.textContent = i18n.t("Weight dtype");
   const dtypeSelect = document.createElement("select");
   [
     ["default", "default"],
@@ -6227,7 +6227,7 @@ function hybridSection() {
 
   const hint = document.createElement("p");
   hint.className = "hint hybrid-hint";
-  hint.textContent = "Overlays selected block tensor families from the overlay file onto the base on load, keeping quantization scales intact. No merged file is written to disk.";
+  hint.textContent = i18n.t("Overlays selected block tensor families from the overlay file onto the base on load, keeping quantization scales intact. No merged file is written to disk.");
   wrap.append(hint);
 
   const badge = hyb.on ? "on · " + hyb.blocks + " (" + hyb.scope + ")" : "";
@@ -6281,7 +6281,7 @@ function renderScene(panel, selected = false) {
   ].filter(Boolean).join(", ");
   const about = document.createElement("p");
   about.className = "status";
-  about.textContent = selected ? "Settings for every clip in this project." : "Select a clip to edit it. Press ? for shortcuts.";
+  about.textContent = selected ? i18n.t("Settings for every clip in this project.") : i18n.t("Select a clip to edit it. Press ? for shortcuts.");
   head.append(title, line, about);
   const shape = document.createElement("label");
   shape.className = "choice";
@@ -6316,7 +6316,7 @@ function renderScene(panel, selected = false) {
   const rootValue = document.createElement("input");
   rootValue.type = "text";
   rootValue.readOnly = true;
-  rootValue.placeholder = "default, inside the output folder";
+  rootValue.placeholder = i18n.t("default, inside the output folder");
   rootValue.value = (state.roots || {})[state.folder] || "";
   const rootButton = document.createElement("button");
   rootButton.type = "button";
@@ -6356,9 +6356,9 @@ function renderScene(panel, selected = false) {
   modelHint.className = "hint";
   const describeModel = () => {
     const profile = profileOf(models.value);
-    if (!profile) modelHint.textContent = i18n.t("");
+    if (!profile) modelHint.textContent = "";
     else if (profile.available) modelHint.textContent = [profile.hint + " New renders use it.", ...state.finals, ...state.encoders.missing].join(" ");
-    else modelHint.textContent = "Not installed. Needs " + profile.missing.join(" and ") + ".";
+    else modelHint.textContent = i18n.t("Not installed. Needs {what}.", { what: profile.missing.join(" and ") });
   };
   describeModel();
   models.addEventListener("change", () => {
@@ -6389,7 +6389,7 @@ function renderScene(panel, selected = false) {
   made.append(shape, field("Language", state.project.language || "", (v) => {
     if (v.trim()) state.project.language = v.trim();
     else delete state.project.language;
-  }, { placeholder: "English" }));
+  }, { placeholder: i18n.t("English") }));
   // Text encoder (including Universal Conditioner when installed) sits right in the Model section;
   // Video VAE and full model file overrides stay reachable in the Models dialog.
   const textEncoders = state.profiles.length ? textEncoderControl({ showHint: true }) : [];
@@ -6447,7 +6447,7 @@ function lookFields() {
     remove.className = "label-action";
     remove.textContent = i18n.t("Remove saved look");
     remove.addEventListener("click", async () => {
-      const yes = await ask({ title: "Remove " + selected.name + "?", confirm: "Remove look", danger: true,
+      const yes = await ask({ title: i18n.t("Remove {name}?", { name: selected.name }), confirm: "Remove look", danger: true,
         note: "Projects keep the style they already use. This removes only the saved look from your library." });
       if (!yes) return;
       try {
@@ -6466,7 +6466,7 @@ function lookFields() {
 
 async function saveCurrentLook() {
   const style = state.project.style;
-  if (!style?.trim()) return toast("Write a style before saving a look.", true);
+  if (!style?.trim()) return toast(i18n.t("Write a style before saving a look."), true);
   const selected = state.looks.find((look) => look.id === state.lookSelection && !look.builtin);
   const name = await ask({ title: i18n.t("Save a look"), value: selected?.name || "", confirm: "Save look",
     note: selected ? "Keep the name to update this saved look, or give it a new name to save a copy." : "Give this style a name. It will be available in every project on this ComfyUI." });
@@ -6477,7 +6477,7 @@ async function saveCurrentLook() {
     state.looks = result.looks;
     state.lookSelection = result.look.id;
     renderInspector();
-    toast("Saved " + result.look.name + " to the style library.");
+    toast(i18n.t("Saved {name} to the style library.", { name: result.look.name }));
   } catch (error) { toast(error.message, true); }
 }
 
@@ -6598,7 +6598,7 @@ function sizeChoices() {
   hint.className = "hint";
   const full = table.final.find((row) => row.id === "full");
   const sharp = table.final.find((row) => row.id === "sharp");
-  hint.textContent = "New renders use these sizes. A smaller one needs less GPU memory and renders faster."
+  hint.textContent = i18n.t("New renders use these sizes. A smaller one needs less GPU memory and renders faster.")
     + (full ? " Full samples at " + full.width + " × " + full.height + ", then redraws its last steps at " + full.out[0] + " × " + full.out[1] + "." : "")
     + (sharp ? " Sharp samples at the same size once, enlarges the picture two times with RelayVSR and scales it down to "
       + sharp.out[0] + " × " + sharp.out[1] + ": quicker than Full, with crisper edges and the smoother skin of the sampled size."
@@ -6621,7 +6621,7 @@ function openSizeTarget(quality, dimensions, setSize) {
     const turn = ++sequence;
     measured = null;
     apply.disabled = true;
-    result.textContent = i18n.t("");
+    result.textContent = "";
     if (!ratio.value.trim() || !target.valueAsNumber || !target.validity.valid) return;
     try {
       const reply = await fetchSize(ratio.value, { [method.value]: target.value });
@@ -6639,7 +6639,7 @@ function openSizeTarget(quality, dimensions, setSize) {
     target.value = longest ? Math.max(...dimensions) : +(dimensions[0] * dimensions[1] / 1e6).toFixed(6);
     measure();
   }
-  $("sizeTargetTitle").textContent = quality === "draft" ? "Custom draft size" : "Custom final size";
+  $("sizeTargetTitle").textContent = quality === "draft" ? i18n.t("Custom draft size") : i18n.t("Custom final size");
   ratio.value = state.project.format || "16:9";
   method.value = "longest_side";
   target.oninput = ratio.oninput = measure;
@@ -6986,7 +6986,7 @@ function drawInspector() {
   });
   duration.wrap.append(durationHint);
   timing.append(
-    field("Camera", clip.camera, (v) => (clip.camera = v), { placeholder: "Slow push in", translate: true }),
+    field("Camera", clip.camera, (v) => (clip.camera = v), { placeholder: i18n.t("Slow push in"), translate: true }),
     duration.wrap,
   );
   const happens = field(clip.motion ? "Character / scene notes" : "What happens", clip.action, (v) => {
@@ -7051,8 +7051,8 @@ function drawInspector() {
   if (state.tab === "shot") parts.push(disclosure("Dialogue and sound", voiced > 0, voiced ? i18n.t("{n} set", { n: voiced }) : "", [
     ...speech,
     ...clipLanguage,
-    field("Sound", clip.sound, (v) => (clip.sound = v), { area: true, translate: true, placeholder: "Rain on glass, distant thunder" }),
-    field("Music", clip.music, (v) => (clip.music = v), { translate: true, placeholder: "None" }),
+    field("Sound", clip.sound, (v) => (clip.sound = v), { area: true, translate: true, placeholder: i18n.t("Rain on glass, distant thunder") }),
+    field("Music", clip.music, (v) => (clip.music = v), { translate: true, placeholder: i18n.t("None") }),
   ], "speech"));
 
   if (state.tab === "shot") {
@@ -7072,7 +7072,7 @@ function drawInspector() {
 
   const seed = field("Seed", clip.seed ?? "", (v) => {
     clip.seed = v.trim() === "" ? null : Number(v);
-  }, { type: "number", placeholder: "A new one each render" });
+  }, { type: "number", placeholder: i18n.t("A new one each render") });
   if (state.tab !== "takes") {
     // Only the Takes tab lists them.
   } else if (clip.takes.length) {
@@ -7265,7 +7265,7 @@ function faceDetailControls(clip) {
   button.className = "quiet";
   button.textContent = i18n.t("Fix faces");
   const hasCast = Boolean((clip.cast || []).some((id) => (state.project?.cast || []).some((c) => c.id === id && c.file)));
-  button.title = "Track small faces in this take, refine a 512 × 512 head-and-shoulders crop with H3"
+  button.title = i18n.t("Track small faces in this take, refine a 512 × 512 head-and-shoulders crop with H3")
     + (hasCast ? " anchored to your Cast portrait" : "")
     + ", and blend it back seamlessly.";
   button.addEventListener("click", () => renderClip(clip, "face_detail", strength.value));
@@ -7306,7 +7306,7 @@ function cycleTake(step) {
   const index = clip.takes.indexOf(activeTake(clip));
   const take = clip.takes[(index + step + clip.takes.length) % clip.takes.length];
   chooseTake(clip, take);
-  toast("Take " + (clip.takes.indexOf(take) + 1) + " of " + clip.takes.length);
+  toast(i18n.t("Take {n} of {m}", { n: clip.takes.indexOf(take) + 1, m: clip.takes.length }));
 }
 
 function versions(clip) {
@@ -7383,7 +7383,7 @@ function versions(clip) {
       clip.seed = current.seed;
       save();
       renderInspector();
-      toast("Renders of this clip now use seed " + current.seed + ".");
+      toast(i18n.t("Renders of this clip now use seed {seed}.", { seed: current.seed }));
     }, false, "pin", "Render this clip again with the seed of the take shown");
     button("Restore prompt", () => {
       checkpoint();
@@ -7426,57 +7426,57 @@ function takeParamSections(clip, take) {
   const size = take.size || m.sample_size;
   const qualityLabel = take.quality === "final" && take.final_ranges?.length ? "partial final" : (take.quality || "—");
   const renderRows = [
-    { key: "quality", label: "Quality", value: qualityLabel },
-    take.seed !== undefined && take.seed !== null ? { key: "seed", label: "Seed", value: String(take.seed) } : null,
-    Array.isArray(size) && size.length >= 2 ? { key: "size", label: "Size", value: size[0] + " × " + size[1] } : null,
-    take.frames ? { key: "frames", label: "Duration", value: take.frames + " frames (" + (take.frames / FPS).toFixed(2) + "s)" } : null,
-    take.finished ? { key: "finished", label: "Finished from", value: "Take " + ((clip.takes.findIndex((t) => t.id === take.finished) + 1) || take.finished) } : null,
-    take.face_fixed ? { key: "face_fixed", label: "Faces refined from", value: "Take " + ((clip.takes.findIndex((t) => t.id === take.face_fixed) + 1) || take.face_fixed) + (take.face_strength ? " (" + take.face_strength + ")" : "") } : null,
-    take.upscaler ? { key: "upscaler_name", label: "Video upscaler", value: take.upscaler + (take.detail !== undefined ? " (detail " + take.detail + ")" : "") } : null,
-    m.video_upscaler ? { key: "video_upscaler", label: "Upscaler model", value: m.video_upscaler } : null,
-    take.edit ? { key: "edit", label: "Edit", value: (take.edit.motion ? "Motion transfer" : "Prompt edit") + (take.edit.prompt ? " · " + take.edit.prompt : "") } : null,
+    { key: "quality", label: i18n.t("Quality"), value: qualityLabel },
+    take.seed !== undefined && take.seed !== null ? { key: "seed", label: i18n.t("Seed"), value: String(take.seed) } : null,
+    Array.isArray(size) && size.length >= 2 ? { key: "size", label: i18n.t("Size"), value: size[0] + " × " + size[1] } : null,
+    take.frames ? { key: "frames", label: i18n.t("Duration"), value: take.frames + " frames (" + (take.frames / FPS).toFixed(2) + "s)" } : null,
+    take.finished ? { key: "finished", label: i18n.t("Finished from"), value: i18n.t("Take {n}", { n: (clip.takes.findIndex((t) => t.id === take.finished) + 1) || take.finished }) } : null,
+    take.face_fixed ? { key: "face_fixed", label: i18n.t("Faces refined from"), value: i18n.t("Take {n}", { n: (clip.takes.findIndex((t) => t.id === take.face_fixed) + 1) || take.face_fixed }) + (take.face_strength ? " (" + take.face_strength + ")" : "") } : null,
+    take.upscaler ? { key: "upscaler_name", label: i18n.t("Video upscaler"), value: take.upscaler + (take.detail !== undefined ? " (detail " + take.detail + ")" : "") } : null,
+    m.video_upscaler ? { key: "video_upscaler", label: i18n.t("Upscaler model"), value: m.video_upscaler } : null,
+    take.edit ? { key: "edit", label: i18n.t("Edit"), value: (take.edit.motion ? "Motion transfer" : "Prompt edit") + (take.edit.prompt ? " · " + take.edit.prompt : "") } : null,
   ];
   push("Render", renderRows);
 
   // 2. Model
   const profileName = m.profile_title || profileOf(m.profile)?.title || m.profile || "";
   const modelRows = [
-    profileName ? { key: "profile", label: "Profile", value: profileName } : null,
-    m.unet ? { key: "unet", label: "Diffusion model", value: m.unet } : null,
-    m.checkpoint ? { key: "checkpoint", label: "Checkpoint mode", value: m.checkpoint } : null,
+    profileName ? { key: "profile", label: i18n.t("Profile"), value: profileName } : null,
+    m.unet ? { key: "unet", label: i18n.t("Diffusion model"), value: m.unet } : null,
+    m.checkpoint ? { key: "checkpoint", label: i18n.t("Checkpoint mode"), value: m.checkpoint } : null,
     m.hybrid ? {
       key: "hybrid",
-      label: "Hybrid block swap",
+      label: i18n.t("Hybrid block swap"),
       value: `${fileName(m.hybrid.base)} + ${fileName(m.hybrid.overlay)} · blocks ${m.hybrid.blocks} (${m.hybrid.scope}${m.hybrid.weight_dtype && m.hybrid.weight_dtype !== "default" ? ", " + m.hybrid.weight_dtype : ""})`,
     } : null,
-    m.text_encoder ? { key: "text_encoder", label: "Text encoder", value: m.text_encoder } : null,
-    m.text_conditioner ? { key: "text_conditioner", label: "Conditioner", value: m.text_conditioner } : null,
-    m.text_projection ? { key: "text_projection", label: "Text projection", value: m.text_projection } : null,
-    m.vae ? { key: "vae", label: "Video VAE", value: m.vae } : null,
-    m.audio_vae ? { key: "audio_vae", label: "Audio VAE", value: m.audio_vae } : null,
+    m.text_encoder ? { key: "text_encoder", label: i18n.t("Text encoder"), value: m.text_encoder } : null,
+    m.text_conditioner ? { key: "text_conditioner", label: i18n.t("Conditioner"), value: m.text_conditioner } : null,
+    m.text_projection ? { key: "text_projection", label: i18n.t("Text projection"), value: m.text_projection } : null,
+    m.vae ? { key: "vae", label: i18n.t("Video VAE"), value: m.vae } : null,
+    m.audio_vae ? { key: "audio_vae", label: i18n.t("Audio VAE"), value: m.audio_vae } : null,
   ];
   push("Model", modelRows);
 
   // 3. Sampling
   const samplingRows = [
-    m.steps !== undefined ? { key: "steps", label: "Steps", value: String(m.steps) } : null,
-    m.sampler ? { key: "sampler", label: "Sampler", value: m.sampler } : null,
+    m.steps !== undefined ? { key: "steps", label: i18n.t("Steps"), value: String(m.steps) } : null,
+    m.sampler ? { key: "sampler", label: i18n.t("Sampler"), value: m.sampler } : null,
     m.sampler_inputs ? {
       key: "sampler_inputs",
-      label: "Sampler options",
+      label: i18n.t("Sampler options"),
       value: Object.entries(m.sampler_inputs).map(([k, v]) => k + "=" + formatParamValue(v)).join(", "),
     } : null,
-    m.scheduler ? { key: "scheduler", label: "Scheduler", value: String(m.scheduler) } : null,
-    m.sigmas ? { key: "sigmas", label: "Sigmas", value: String(m.sigmas) } : null,
+    m.scheduler ? { key: "scheduler", label: i18n.t("Scheduler"), value: String(m.scheduler) } : null,
+    m.sigmas ? { key: "sigmas", label: i18n.t("Sigmas"), value: String(m.sigmas) } : null,
     m.shift !== undefined ? {
       key: "shift",
-      label: "Sigma shift",
+      label: i18n.t("Sigma shift"),
       value: "video " + m.shift + (m.shift_audio !== undefined ? ", audio " + m.shift_audio : ""),
     } : null,
-    m.upscaler ? { key: "latent_upscaler", label: "Latent upscaler", value: m.upscaler } : null,
+    m.upscaler ? { key: "latent_upscaler", label: i18n.t("Latent upscaler"), value: m.upscaler } : null,
     m.refine ? {
       key: "refine",
-      label: "Pass-2 refine",
+      label: i18n.t("Pass-2 refine"),
       value: [
         Array.isArray(m.refine.size) ? m.refine.size[0] + " × " + m.refine.size[1] : "",
         m.refine.steps ? m.refine.steps + " steps" : "",
@@ -7493,21 +7493,21 @@ function takeParamSections(clip, take) {
   if (m.profile_lora) {
     loraRows.push({
       key: "profile_lora",
-      label: "Profile LoRA",
+      label: i18n.t("Profile LoRA"),
       value: m.profile_lora + (m.profile_lora_strength !== undefined ? " @ " + m.profile_lora_strength : ""),
     });
   }
   if (m.lora) {
     loraRows.push({
       key: "realism_lora",
-      label: "Realism Slider",
+      label: i18n.t("Realism Slider"),
       value: m.lora + (m.lora_strength !== undefined ? " @ " + m.lora_strength : ""),
     });
   }
   (m.loras || []).forEach((row, idx) => {
     const parts = [row.file, "@ " + row.strength];
     if (row.start_sigma !== undefined && row.start_sigma < 1) parts.push("start_sigma " + row.start_sigma);
-    loraRows.push({ key: "lora_" + idx, label: "LoRA " + (idx + 1), value: parts.join(" ") });
+    loraRows.push({ key: "lora_" + idx, label: i18n.t("LoRA {n}", { n: idx + 1 }), value: parts.join(" ") });
   });
   push("LoRAs", loraRows);
 
@@ -7531,7 +7531,7 @@ function takeParamSections(clip, take) {
   // 6. RefMods
   const refmodRows = (m.refmods || []).map((row, idx) => ({
     key: "refmod_" + idx,
-    label: "RefMod " + (idx + 1),
+    label: i18n.t("RefMod {n}", { n: idx + 1 }),
     value: row.file + " @ " + row.strength,
   }));
   push("RefMods", refmodRows);
@@ -7775,7 +7775,7 @@ function openTakeDetails(clip, takeA, takeB = null) {
       if (onlyDiffs && !diffs.length) {
         const p = document.createElement("p");
         p.className = "hint";
-        p.textContent = "Take " + idxA + " and Take " + idxB + " have identical recorded parameters.";
+        p.textContent = i18n.t("Take {a} and Take {b} have identical recorded parameters.", { a: idxA, b: idxB });
         body.append(p);
         return;
       }
@@ -7899,7 +7899,7 @@ function openTakeDetails(clip, takeA, takeB = null) {
       await navigator.clipboard.writeText(text);
       toast(isCompare ? "Copied parameter diff to clipboard." : "Copied take parameters to clipboard.");
     } catch {
-      toast("Could not copy to clipboard.", true);
+      toast(i18n.t("Could not copy to clipboard."), true);
     }
   });
   foot.append(copyBtn);
@@ -7912,12 +7912,12 @@ function openTakeDetails(clip, takeA, takeB = null) {
       const restoreA = document.createElement("button");
       restoreA.type = "button";
       restoreA.className = "quiet";
-      restoreA.textContent = "Restore Take " + idxA;
+      restoreA.textContent = i18n.t("Restore Take {n}", { n: idxA });
       restoreA.addEventListener("click", () => { restoreTakeSettings(clip, takeA); dialog.close(); });
       const restoreB = document.createElement("button");
       restoreB.type = "button";
       restoreB.className = "primary";
-      restoreB.textContent = "Restore Take " + idxB;
+      restoreB.textContent = i18n.t("Restore Take {n}", { n: idxB });
       restoreB.addEventListener("click", () => { restoreTakeSettings(clip, takeB); dialog.close(); });
       foot.append(restoreA, restoreB);
     } else {
@@ -7948,7 +7948,7 @@ function openTakeManager(clip) {
       ? "The newest remaining take will play in this clip. Its other independent placements keep their own takes."
       : "Remove versions from this clip. Their media files stay available to other placements and project history.";
   }
-  $("takeManagerTitle").textContent = "Manage takes · " + clip.name;
+  $("takeManagerTitle").textContent = i18n.t("Manage takes · {name}", { name: clip.name });
   list.replaceChildren();
   for (const [index, take] of clip.takes.entries()) {
     const row = document.createElement("label"), check = document.createElement("input");
@@ -7972,7 +7972,7 @@ function openTakeManager(clip) {
     const takes = [...selected];
     try {
       const clear = takes.length === clip.takes.length;
-      if (clear && !await ask({ title: "Clear every take from " + clip.name + "?", confirm: "Clear takes", danger: true,
+      if (clear && !await ask({ title: i18n.t("Clear every take from {name}?", { name: clip.name }), confirm: "Clear takes", danger: true,
         note: "Keep the shot and its timeline edits. You can render a new take at any time." })) {
         update();
         return;
@@ -7988,8 +7988,8 @@ function openTakeManager(clip) {
         ops: [{ op: "remove_takes", clip: clip.id, takes, allow_empty: clear }] });
       dialog.close();
       await refreshProject(true);
-      toast("Removed " + takes.length + (takes.length === 1 ? " take." : " takes."), false, {
-        label: "Undo", run: async () => {
+      toast(i18n.t(takes.length === 1 ? "Removed 1 take." : "Removed {n} takes.", { n: takes.length }), false, {
+        label: i18n.t("Undo"), run: async () => {
           if (state.folder !== folder) return;
           try {
             await flush();
@@ -8029,7 +8029,7 @@ function setTransition(item, type, frames) {
   const before = previousItem(item);
   const old = item.transition?.frames || 0;
   if (type !== "none" && (!before || itemEnd(before) < item.start + old)) {
-    toast("Put this clip right after another one to add a transition.", true);
+    toast(i18n.t("Put this clip right after another one to add a transition."), true);
     renderInspector();
     return;
   }
@@ -8465,7 +8465,7 @@ function renderMotionTab(panel, selectedClip, force = false) {
       if (state.tab === "motion") {
         const msg = document.createElement("p");
         msg.className = "mp-empty";
-        msg.textContent = "Could not load motion pipeline status: " + error.message;
+        msg.textContent = i18n.t("Could not load motion pipeline status: {error}", { error: error.message });
         $("inspBody").replaceChildren(msg);
       }
     });
@@ -8490,8 +8490,7 @@ function drawMotionReport(panel, report) {
   sub.className = "mp-head-sub";
   const mCount = (report.motion_clips || []).length;
   const cCount = (report.caches || []).length;
-  sub.textContent = mCount + " motion clip" + (mCount === 1 ? "" : "s")
-    + " · " + cCount + " cached artifact" + (cCount === 1 ? "" : "s");
+  sub.textContent = i18n.t(mCount === 1 ? "{m} motion clip" : "{m} motion clips", { m: mCount }) + " · " + i18n.t(cCount === 1 ? "{c} cached artifact" : "{c} cached artifacts", { c: cCount });
   headTitle.append(h2, sub);
 
   const headActions = document.createElement("div");
@@ -8514,19 +8513,19 @@ function drawMotionReport(panel, report) {
   // Switch between motion clips and source footage clips
   const choices = [];
   for (const mc of report.motion_clips || []) {
-    const modeLabel = mc.mode === "rescene" ? "New scene" : mc.mode === "choreography" ? "Pose" : "Replace";
-    choices.push({ id: mc.id, label: mc.name + " · " + modeLabel + " (" + (mc.frames / FPS).toFixed(1) + "s)" });
+    const modeLabel = mc.mode === "rescene" ? i18n.t("New scene") : mc.mode === "choreography" ? i18n.t("Pose") : i18n.t("Replace");
+    choices.push({ id: mc.id, label: i18n.t("{name} · {mode} ({s}s)", { name: mc.name, mode: modeLabel, s: (mc.frames / FPS).toFixed(1) }) });
   }
   for (const c of state.project.clips || []) {
     if (!c.motion && c.kind === "footage") {
-      choices.push({ id: c.id, label: c.name + " · Source footage" });
+      choices.push({ id: c.id, label: i18n.t("{name} · Source footage", { name: c.name }) });
     }
   }
   if (choices.length) {
     const picker = document.createElement("div");
     picker.className = "mp-picker";
     const select = document.createElement("select");
-    select.setAttribute("aria-label", "Inspect clip");
+    select.setAttribute("aria-label", i18n.t("Inspect clip"));
     for (const ch of choices) {
       const opt = document.createElement("option");
       opt.value = ch.id;
@@ -8638,14 +8637,14 @@ function drawMotionReport(panel, report) {
           span.className = "mp-cov-span";
           span.style.left = ((a / total) * 100).toFixed(2) + "%";
           span.style.width = (Math.max(1, b - a) / total * 100).toFixed(2) + "%";
-          span.title = "Cached frames " + a + "–" + (b - 1);
+          span.title = i18n.t("Cached frames {a}–{b}", { a, b: b - 1 });
           track.append(span);
         }
         const meta = document.createElement("div");
         meta.className = "mp-cov-meta";
         const pct = Math.round((stage.coverage.cached / total) * 100);
         const left = document.createElement("span");
-        left.textContent = "Cached coverage: " + stage.coverage.cached + "/" + total + "f (" + pct + "%)";
+        left.textContent = i18n.t("Cached coverage: {cached}/{total}f ({pct}%)", { cached: stage.coverage.cached, total, pct });
         const right = document.createElement("span");
         right.textContent = (stage.coverage.spans || []).map(([a, b]) => a + "–" + (b - 1)).join(", ");
         meta.append(left, right);
@@ -8659,8 +8658,7 @@ function drawMotionReport(panel, report) {
         for (const w of stage.windows) {
           const chip = document.createElement("span");
           chip.className = "mp-win-chip";
-          chip.textContent = "W" + w.index + " " + w.start + "–" + Math.max(w.start, w.end - 1)
-            + (w.overlap ? " (+" + w.overlap + "f)" : "");
+          chip.textContent = i18n.t("W{index} {start}–{end}{overlap}", { index: w.index, start: w.start, end: Math.max(w.start, w.end - 1), overlap: w.overlap ? " (+" + w.overlap + "f)" : "" });
           wins.append(chip);
         }
         card.append(wins);
@@ -8678,7 +8676,7 @@ function drawMotionReport(panel, report) {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "mp-preview-btn";
-          btn.title = "Inspect " + label;
+          btn.title = i18n.t("Inspect {label}", { label });
           const img = document.createElement("img");
           img.src = url;
           img.alt = label;
@@ -8697,11 +8695,11 @@ function drawMotionReport(panel, report) {
           const foot = document.createElement("div");
           foot.className = "mp-preview-foot";
           const note = document.createElement("span");
-          note.textContent = "Cached cutout reused across renders";
+          note.textContent = i18n.t("Cached cutout reused across renders");
           const clearBtn = document.createElement("button");
           clearBtn.type = "button";
           clearBtn.className = "mp-link danger";
-          clearBtn.textContent = "Clear cache";
+          clearBtn.textContent = i18n.t("Clear cache");
           clearBtn.addEventListener("click", () => clearMotionCache(stage.cache.kind, stage.cache.file, "character cutout cache"));
           foot.append(note, clearBtn);
           box.append(foot);
@@ -8713,7 +8711,7 @@ function drawMotionReport(panel, report) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "mp-preview-btn";
-        btn.title = "Click to inspect full resolution";
+        btn.title = i18n.t("Click to inspect full resolution");
         const img = document.createElement("img");
         img.src = stage.preview_url;
         img.alt = stage.title + " preview";
@@ -8735,14 +8733,14 @@ function drawMotionReport(panel, report) {
         const zoomBtn = document.createElement("button");
         zoomBtn.type = "button";
         zoomBtn.className = "mp-link";
-        zoomBtn.textContent = "Inspect";
+        zoomBtn.textContent = i18n.t("Inspect");
         zoomBtn.addEventListener("click", () => openMotionPreview(stage.preview_url, stage.title, legend));
         acts.append(zoomBtn);
         if (stage.cache) {
           const clearBtn = document.createElement("button");
           clearBtn.type = "button";
           clearBtn.className = "mp-link danger";
-          clearBtn.textContent = "Clear";
+          clearBtn.textContent = i18n.t("Clear");
           clearBtn.addEventListener("click", () => clearMotionCache(stage.cache.kind, stage.cache.file, stage.title.toLowerCase() + " cache"));
           acts.append(clearBtn);
         }
@@ -8757,7 +8755,7 @@ function drawMotionReport(panel, report) {
   } else {
     const empty = document.createElement("p");
     empty.className = "mp-empty";
-    empty.textContent = "No motion transfer or source footage clips in this project yet. Import a video and choose Motion transfer to inspect every pipeline stage and intermediate output here.";
+    empty.textContent = i18n.t("No motion transfer or source footage clips in this project yet. Import a video and choose Motion transfer to inspect every pipeline stage and intermediate output here.");
     nodes.push(empty);
   }
 
@@ -8797,14 +8795,14 @@ function drawMotionReport(panel, report) {
         const viewBtn = document.createElement("button");
         viewBtn.type = "button";
         viewBtn.className = "mp-link";
-        viewBtn.textContent = "View";
+        viewBtn.textContent = i18n.t("View");
         viewBtn.addEventListener("click", () => openMotionPreview(c.preview_url, (c.label || "Cache") + " · " + tag.textContent, c.cache_file || ""));
         li.append(viewBtn);
       }
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "mp-link danger";
-      delBtn.textContent = "Clear";
+      delBtn.textContent = i18n.t("Clear");
       delBtn.addEventListener("click", () => clearMotionCache(c.kind, c.file, (c.label || c.kind) + " cache"));
       li.append(delBtn);
       list.append(li);
@@ -8813,13 +8811,13 @@ function drawMotionReport(panel, report) {
     const clearAll = document.createElement("button");
     clearAll.type = "button";
     clearAll.className = "quiet";
-    clearAll.textContent = "Clear all motion caches";
+    clearAll.textContent = i18n.t("Clear all motion caches");
     clearAll.addEventListener("click", () => clearMotionCache("all", "", "all motion caches"));
     cacheDetails.append(clearAll);
   } else {
     const none = document.createElement("p");
     none.className = "hint";
-    none.textContent = "SAM 3.1 masks, RT-DETR + SDPose keypoints, and character cutouts are cached automatically on first render and reused across splits.";
+    none.textContent = i18n.t("SAM 3.1 masks, RT-DETR + SDPose keypoints, and character cutouts are cached automatically on first render and reused across splits.");
     cacheDetails.append(none);
   }
   nodes.push(cacheDetails);
@@ -8834,7 +8832,7 @@ function drawMotionReport(panel, report) {
   modelSummary.textContent = i18n.t("Pipeline models");
   const modelCount = document.createElement("span");
   modelCount.className = "filled";
-  modelCount.textContent = installedCount + "/" + totalModels + " ready";
+  modelCount.textContent = i18n.t("{a}/{b} ready", { a: installedCount, b: totalModels });
   modelSummary.append(modelCount);
   modelDetails.append(modelSummary);
 
@@ -8851,7 +8849,7 @@ function drawMotionReport(panel, report) {
     name.title = m.title;
     const st = document.createElement("span");
     st.className = "mp-model-state";
-    st.textContent = m.installed ? "Ready" : (m.bytes ? gb(m.bytes) : "Missing");
+    st.textContent = m.installed ? i18n.t("Ready") : (m.bytes ? gb(m.bytes) : i18n.t("Missing"));
     li.append(dot, name, st);
     modelList.append(li);
   }
@@ -8859,7 +8857,7 @@ function drawMotionReport(panel, report) {
   const manageBtn = document.createElement("button");
   manageBtn.type = "button";
   manageBtn.className = "quiet";
-  manageBtn.textContent = "Manage models…";
+  manageBtn.textContent = i18n.t("Manage models…");
   manageBtn.addEventListener("click", () => openModels(null));
   modelDetails.append(manageBtn);
   nodes.push(modelDetails);
@@ -8880,7 +8878,7 @@ function spriteSection(clip) {
     const maxGuide = ((next && next.frames) || 39) - 2;
     if (next && clip.mid_guides?.some(g => g.frame > maxGuide)) {
       toggle.checked = Boolean(config);
-      toast("Move or remove guides after frame " + maxGuide + " before updating Sprite Draft.", true);
+      toast(i18n.t("Move or remove guides after frame {n} before updating Sprite Draft.", { n: maxGuide }), true);
       return;
     }
     checkpoint();
@@ -8909,7 +8907,7 @@ function spriteSection(clip) {
     }
     const hint = document.createElement("p");
     hint.className = "hint";
-    hint.textContent = "Choose character views in Cast (tag front/side/back/left for heading routing). For another motion guide, import at least " + spriteFrames + " frames at 24 fps.";
+    hint.textContent = i18n.t("Choose character views in Cast (tag front/side/back/left for heading routing). For another motion guide, import at least {n} frames at 24 fps.", { n: spriteFrames });
     children.push(
       spriteChoice("Facing", [["S", "South"], ["E", "East"], ["N", "North"], ["W", "West"],
         ["NE", "Northeast"], ["NW", "Northwest"], ["SE", "Southeast"], ["SW", "Southwest"]],
@@ -8972,7 +8970,7 @@ function spriteSection(clip) {
     if (config.self_pin) {
       const pinNote = document.createElement("p");
       pinNote.className = "hint";
-      pinNote.textContent = "Self-pin loop closure: " + config.self_pin.file + " (stride " + config.self_pin.stride + ").";
+      pinNote.textContent = i18n.t("Self-pin loop closure: {file} (stride {stride}).", { file: config.self_pin.file, stride: config.self_pin.stride });
       const clearPin = document.createElement("button");
       clearPin.type = "button";
       clearPin.className = "quiet";
@@ -9038,7 +9036,7 @@ function spritePlayback(clip, take) {
   const info = document.createElement("p");
   info.className = "hint";
   info.setAttribute("aria-live", "polite");
-  const describe = () => sheet.poses + " frames · " + sheet.fps + " fps" + (sheet.cutout ? " · " + sheet.cutout + (sheet.depth ? " + depth" : "") : "");
+  const describe = () => i18n.t("{poses} frames · {fps} fps", { poses: sheet.poses, fps: sheet.fps }) + (sheet.cutout ? " · " + sheet.cutout + (sheet.depth ? i18n.t(" + depth") : "") : "");
   info.textContent = describe();
   let request = 0;
   const size = spriteChoice("Export size", [64, 128, 160, 256].map(n => [String(n), n + " px"]), String(sheet.tile), changeExport);
@@ -9060,7 +9058,7 @@ function spritePlayback(clip, take) {
     try {
       let result = take.sprite;
       if (tile !== result.tile || fps) {
-        info.textContent = "Preparing " + tile + " px PNGs from this take…";
+        info.textContent = i18n.t("Preparing {n} px PNGs from this take…", { n: tile });
         download.hidden = true;
         if (!spriteExports.has(key)) {
           const pending = postJson("/project/" + folder + "/sprite-export", { clip: clip.id, take: take.id, tile, fps });
@@ -9121,8 +9119,7 @@ function guideFrameAtPlayhead(clip) {
 
 function updateGuideLimits(section, clip) {
   const { first, last, limit } = midGuideLimits(clip);
-  section.querySelector(".hint").textContent = "Use up to " + limit + " guide pictures on source frames " + first + "–" + last
-    + ". A guide steers the next render near its frame. It can cause a brief hold or jump.";
+  section.querySelector(".hint").textContent = i18n.t("Use up to {limit} guide pictures on source frames {first}–{last}. A guide steers the next render near its frame. It can cause a brief hold or jump.", { limit, first, last });
   for (const input of section.querySelectorAll("input")) {
     input.min = first;
     input.max = last;
@@ -9142,7 +9139,7 @@ function midGuidesSection(clip) {
     return input;
   };
   const where = number("New guide source frame", "");
-  where.placeholder = "Playhead";
+  where.placeholder = i18n.t("Playhead");
   const bar = document.createElement("div");
   bar.className = "mid-guide-add";
   const label = document.createElement("label");
@@ -9224,13 +9221,13 @@ function midGuidesSection(clip) {
 function addStyleMarker(clip = null) {
   const item = itemAt(state.playhead);
   clip = clip || viewing() || (item && clipOf(item.clip)) || clipOf(state.clip);
-  if (!clip || clip.kind === "footage") return toast("Place the playhead inside a generated clip to add a style marker.");
+  if (!clip || clip.kind === "footage") return toast(i18n.t("Place the playhead inside a generated clip to add a style marker."));
   const length = plannedFrames(clip);
   const frame = Math.max(0, Math.min(length - 1, Math.round(viewing() === clip ? state.sourceFrame
     : item?.clip === clip.id ? item.in + (state.playhead - item.start) * speedOf(item) : 0)));
   const placement = item?.clip === clip.id ? item : sorted().find(row => row.clip === clip.id);
   if ((clip.style_markers || []).some(marker => marker.frame === frame)) return editStyleMarker(clip, frame, placement);
-  if ((clip.style_markers || []).length >= 32) return toast("A clip holds up to 32 style markers.", true);
+  if ((clip.style_markers || []).length >= 32) return toast(i18n.t("A clip holds up to 32 style markers."), true);
   checkpoint();
   const markers = clip.style_markers || (clip.style_markers = []);
   if (!markers.length && frame > 0) markers.push({ frame: 0, name: "Project look", style: state.project.style || "" });
@@ -9319,7 +9316,7 @@ function styleMarkersSection(clip) {
   const error = document.createElement("p");
   error.className = "field-error";
   error.setAttribute("role", "status");
-  form.oninput = () => { error.textContent = i18n.t(""); };
+  form.oninput = () => { error.textContent = ""; };
   form.onsubmit = (event) => {
     event.preventDefault();
     const at = frame.input.valueAsNumber;
@@ -9328,7 +9325,7 @@ function styleMarkersSection(clip) {
     if (!marker) return;
     const others = current.style_markers.filter(point => point !== marker);
     if (others.some(point => point.frame === at)) {
-      error.textContent = "Another marker is already at frame " + at + ".";
+      error.textContent = i18n.t("Another marker is already at frame {at}.", { at });
       frame.input.focus();
       return;
     }
@@ -9371,7 +9368,7 @@ function renderStyleMarkers() {
       button.textContent = marker.name || "Style";
       button.setAttribute("aria-label", (marker.name || "Style") + ", frame " + marker.frame);
       button.setAttribute("aria-pressed", String(state.styleMarker?.clip === clip.id && state.styleMarker.frame === marker.frame));
-      button.title = "Drag to move, click to edit " + (marker.name || "style") + " at frame " + marker.frame;
+      button.title = i18n.t("Drag to move, click to edit {name} at frame {frame}", { name: marker.name || i18n.t("style"), frame: marker.frame });
       button.addEventListener("click", () => editStyleMarker(clip, marker.frame, item, true));
       button.addEventListener("pointerdown", event => {
         if (event.button !== 0) return;
@@ -9789,14 +9786,14 @@ function waveformPosition(block, x) {
 }
 
 function addGainPoint(row, sound, position, gain) {
-  if ((row.gain_points?.length || 0) >= 64) return toast("This clip already has 64 volume points.");
+  if ((row.gain_points?.length || 0) >= 64) return toast(i18n.t("This clip already has 64 volume points."));
   const first = (sound.offset || 0) * FPS;
   const earliest = Math.ceil(first - 1e-6);
   const last = Math.min(Math.round(sound.seconds * FPS), Math.floor(first + sound.frames * (sound.rate || 1) + 1e-6));
-  if (last < earliest) return toast("There is no editable source frame here.");
+  if (last < earliest) return toast(i18n.t("There is no editable source frame here."));
   const frame = Math.max(earliest, Math.min(last,
     Math.round(first + position * sound.frames * (sound.rate || 1))));
-  if (row.gain_points?.some(point => point.frame === frame)) return toast("There is already a point at this frame.");
+  if (row.gain_points?.some(point => point.frame === frame)) return toast(i18n.t("There is already a point at this frame."));
   checkpoint();
   const level = Math.round((gain ?? curveLevel(sound, frame)) * (sound.track ? 1e5 : 100)) / (sound.track ? 1e5 : 100);
   row.gain_points = [...row.gain_points || [], { frame, gain: level }].sort((a, b) => a.frame - b.frame);
@@ -9849,7 +9846,7 @@ function waveformPointAction(block, target, x, live, read) {
     if (!row) return;
     const sound = read(row);
     const at = position ?? (state.playhead - sound.start) / sound.frames;
-    if (at < 0 || at > 1) return toast("Place the playhead inside this sound first.");
+    if (at < 0 || at > 1) return toast(i18n.t("Place the playhead inside this sound first."));
     if (addGainPoint(row, sound, at)) {
       renderTimeline();
       renderInspector();
@@ -9941,7 +9938,7 @@ function drawSoundEnvelope(block, sound, editable, liveSound = () => soundOf(sou
     dot.setAttribute("r", 4);
     const title = document.createElementNS(ns, "title");
     const level = sound.track ? audioDb(point.gain).toFixed(1) + " dB" : Math.round(100 * point.gain) + "%";
-    title.textContent = "Volume point · " + level + " · Right-click to remove";
+    title.textContent = i18n.t("Volume point · {level} · Right-click to remove", { level });
     dot.append(title);
     dot.addEventListener("pointerdown", (event) => {
       const bounds = graph.getBoundingClientRect();
@@ -10003,7 +10000,7 @@ function removeSound(id) {
   state.sound = null;
   save();
   renderAll();
-  toast("Removed " + sound.name + " from the timeline.", false, undoAction);
+  toast(i18n.t("Removed {name} from the timeline.", { name: sound.name }), false, undoAction);
 }
 
 function bindSound(block, id) {
@@ -10075,7 +10072,7 @@ function bindSound(block, id) {
 // Lays a sound file under the cut at start (default playhead), on the first lane where nothing is in its way.
 async function addSoundFiles(files, atFrame = null) {
   const list = [...(files || [])].filter(isAudioFile);
-  if (!list.length) return toast("Drop an audio file (WAV, MP3, FLAC, OGG, M4A).", true);
+  if (!list.length) return toast(i18n.t("Drop an audio file (WAV, MP3, FLAC, OGG, M4A)."), true);
   let nextStart = Math.max(0, Math.round(Number.isFinite(atFrame) ? atFrame : state.playhead));
   toast(list.length === 1 ? "Adding " + list[0].name + "." : "Adding " + list.length + " sound files…");
   try {
@@ -10134,7 +10131,7 @@ function renderSoundPanel(panel, sound) {
   row.append(name, trashButton("Remove this sound from the timeline", () => removeSound(sound.id)));
   const line = document.createElement("p");
   line.className = "status";
-  line.textContent = "Extra sound, " + (sound.frames / FPS).toFixed(1) + " s of " + sound.seconds.toFixed(1) + " s, from " + timecode(sound.start);
+  line.textContent = i18n.t("Extra sound, {a} s of {b} s, from {at}", { a: (sound.frames / FPS).toFixed(1), b: sound.seconds.toFixed(1), at: timecode(sound.start) });
   head.append(row, line);
   const volume = document.createElement("label");
   volume.className = "field";
@@ -10269,7 +10266,7 @@ function soundEnvelopePanel(sound, live = () => soundOf(sound.id), read = row =>
     if (!row) return;
     const s = read(row);
     const position = Math.round(state.playhead - s.start);
-    if (position < 0 || position > s.frames) return toast("Place the playhead inside this sound first.");
+    if (position < 0 || position > s.frames) return toast(i18n.t("Place the playhead inside this sound first."));
     if (addGainPoint(row, s, position / s.frames)) {
       renderTimeline();
       renderInspector();
@@ -10612,7 +10609,7 @@ function renderTimeline() {
     const why = found.kind === "jump"
       ? "Jump cut: " + (found.notes.join(", ") || "the same shot, not continuous") + ". Extend the first clip so the second continues from its last frame, or change the framing."
       : found.notes.join(", ") || found.kind;
-    mark.title = "Cut score " + found.score + " of 100, " + names + ". " + why;
+    mark.title = i18n.t("Cut score {score} of 100, {names}. {why}", { score: found.score, names, why });
     mark.setAttribute("aria-label", mark.title);
     mark.addEventListener("pointerdown", (event) => event.stopPropagation());
     mark.addEventListener("click", () => {
@@ -10862,7 +10859,7 @@ function findings() {
     const mean = ratingMean(rating);
     if (mean === null || mean >= RATING_LOOK) continue;
     const low = (rating.rows || []).filter((r) => !r.error).sort((a, b) => a.part - b.part)[0];
-    found.push({ sev: "warn", badge: mean + "%", frame: rating.from, title: "Rated " + timecode(rating.from) + " to " + timecode(rating.to),
+    found.push({ sev: "warn", badge: mean + "%", frame: rating.from, title: i18n.t("Rated {from} to {to}", { from: timecode(rating.from), to: timecode(rating.to) }),
       detail: (low ? "Lowest: " + low.title + ", " + Math.round(low.part * 100) + "%. " : "") + "Rated " + String(rating.at || "").replace("T", " ").slice(0, 16),
       act: () => { seek(rating.from); renderAll(); } });
   }
@@ -11126,7 +11123,7 @@ function addEffect() {
   effects.push(effect);
   save();
   selectEffect(effect.id);
-  toast("Added a VFX clip. It draws a title over the picture below: edit its code in the panel.");
+  toast(i18n.t("Added a VFX clip. It draws a title over the picture below: edit its code in the panel."));
 }
 
 function removeEffect(id) {
@@ -11137,7 +11134,7 @@ function removeEffect(id) {
   state.effect = null;
   save();
   renderAll();
-  toast("Removed " + effect.name + " from the VFX lane.", false, undoAction);
+  toast(i18n.t("Removed {name} from the VFX lane.", { name: effect.name }), false, undoAction);
 }
 
 function renderEffects() {
@@ -11248,7 +11245,7 @@ function showEffectProgress() {
     block.title = job.name + ": rendering, frame " + job.done + " of " + job.total + time;
   }
   const label = document.querySelector("#inspBody .row button.primary");
-  if (label && state.effect === job.id) label.textContent = "Rendering " + job.done + " of " + job.total + time;
+  if (label && state.effect === job.id) label.textContent = i18n.t("Rendering {done} of {total}{time}", { done: job.done, total: job.total, time });
   document.title = percent + "% " + job.name + " · " + job.title;
 }
 
@@ -11464,7 +11461,7 @@ function renderEffectControls() {
   if (!rows.length) {
     const none = document.createElement("p");
     none.className = "hint";
-    none.textContent = "The code declares no controls. Export a meta object with controls to get sliders here.";
+    none.textContent = i18n.t("The code declares no controls. Export a meta object with controls to get sliders here.");
     rows.push(none);
   }
   box.replaceChildren(...rows);
@@ -11476,15 +11473,15 @@ function renderEffect(panel, effect) {
   state_.className = "fx-state";
   state_.id = "fxState";
   const seconds = (effect.frames / FPS).toFixed(2).replace(/\.?0+$/, "");
-  state_.textContent = "On the VFX lane at " + timecode(effect.start) + ", " + seconds + " s. "
-    + ({ todo: "Not rendered: the export leaves it out until it is.", stale: "Out of date: it or the picture below changed since its render.",
-      bad: "Its code has an error.", busy: "Rendering.", "": "Rendered." }[status]);
+  state_.textContent = i18n.t("On the VFX lane at {at}, {s} s. ", { at: timecode(effect.start), s: seconds })
+    + ({ todo: i18n.t("Not rendered: the export leaves it out until it is."), stale: i18n.t("Out of date: it or the picture below changed since its render."),
+      bad: i18n.t("Its code has an error."), busy: i18n.t("Rendering."), "": i18n.t("Rendered.") }[status]);
 
   const code = document.createElement("textarea");
   code.className = "code";
   code.spellcheck = false;
   code.value = effect.source;
-  code.setAttribute("aria-label", "The code that draws this clip");
+  code.setAttribute("aria-label", i18n.t("The code that draws this clip"));
   code.addEventListener("focus", () => checkpoint(), { once: true });
   let wait = null;
   code.addEventListener("input", () => {
@@ -11515,11 +11512,11 @@ function renderEffect(panel, effect) {
   go.className = "primary";
   go.textContent = fx.rendering?.id === effect.id ? "Rendering " + fx.rendering.done + " of " + fx.rendering.total : "Render";
   go.disabled = Boolean(fx.rendering);
-  go.title = "Draw every frame over the picture below and keep the result as this clip's take";
+  go.title = i18n.t("Draw every frame over the picture below and keep the result as this clip's take");
   go.addEventListener("click", () => renderEffectTake(effect.id));
   const drop = document.createElement("button");
   drop.className = "quiet";
-  drop.textContent = "Remove";
+  drop.textContent = i18n.t("Remove");
   drop.addEventListener("click", () => removeEffect(effect.id));
   actions.append(go, drop);
 
@@ -11608,7 +11605,7 @@ async function renderEffectTake(id, claimed = null) {
     toast(effect.name + " is rendered.");
   } catch (error) {
     fx.error = { id, message: error.message || String(error), line: error.line ?? null };
-    toast("The VFX render stopped: " + (error.message || error), true);
+    toast(i18n.t("The VFX render stopped: {error}", { error: error.message || error }), true);
     if (claimed) {
       // An agent asked for this render: tell it why it failed, on the clip.
       const text = (error.line ? "Line " + error.line + ": " : "") + (error.message || String(error));
@@ -11651,7 +11648,7 @@ const EFFECT_STARTER = `// A VFX clip is a module that draws each frame. frame(e
 export const meta = {
   controls: {
     text: { type: 'text', default: 'Title' },
-    size: { type: 'number', min: 0.03, max: 0.3, step: 0.005, default: 0.09, label: 'Size' },
+    size: { type: 'number', min: 0.03, max: 0.3, step: 0.005, default: 0.09, label: i18n.t('Size') },
     color: { type: 'color', default: '#ece8df' },
   },
 };
@@ -11749,7 +11746,7 @@ function motionWindowSummary(frames, preset = "standard") {
   const realismRefine = preset === "realism_fast" || preset === "realism";
   const maxWin = realismRefine ? 107 : 141;
   const stride = realismRefine ? 85 : 102;
-  if (total <= maxWin) return { windows: 1, label: "Single pass" };
+  if (total <= maxWin) return { windows: 1, label: i18n.t("Single pass") };
   let windows = 0;
   let pos = 0;
   while (pos < total) {
@@ -11793,20 +11790,20 @@ function openPromptEdit(clip, item) {
   if (!take || jobFor(clip.id)) return;
   const range = promptEditRange(clip, take, item);
   if (!range || range.b - range.a < 2 * FPS || range.b - range.a > 15 * FPS) {
-    toast("Mark 2 to 15 seconds within this clip with In and Out, or trim it to that length.", true);
+    toast(i18n.t("Mark 2 to 15 seconds within this clip with In and Out, or trim it to that length."), true);
     return;
   }
   promptEditTarget = { folder: state.folder, clip: clip.id, take: take.id, in: range.a, out: range.b };
   $("promptEditForm").reset();
-  $("promptEditTitle").textContent = "Edit with prompt";
-  $("promptEditTextLabel").textContent = "What should change?";
+  $("promptEditTitle").textContent = i18n.t("Edit with prompt");
+  $("promptEditTextLabel").textContent = i18n.t("What should change?");
   $("promptEditText").required = true;
-  $("promptEditText").placeholder = "Turn the scene into black and white. Keep the same framing and movement.";
-  $("promptEditImageLabel").textContent = "Replacement first frame (optional)";
+  $("promptEditText").placeholder = i18n.t("Turn the scene into black and white. Keep the same framing and movement.");
+  $("promptEditImageLabel").textContent = i18n.t("Replacement first frame (optional)");
   $("promptEditFirst").required = false;
   $("promptEditRange").textContent = clip.name + " · " + timecode(range.a) + " – " + timecode(range.b - 1)
     + " · " + ((range.b - range.a) / FPS).toFixed(2) + " s";
-  $("promptEditStatus").textContent = "The edit appears in Takes and keeps the source audio.";
+  $("promptEditStatus").textContent = i18n.t("The edit appears in Takes and keeps the source audio.");
   $("promptEditStatus").classList.remove("bad");
   $("promptEdit").showModal();
 }
@@ -11822,14 +11819,14 @@ $("promptEditForm").addEventListener("submit", async event => {
   const prompt = $("promptEditText").value.trim();
   if (!prompt) {
     status.classList.add("bad");
-    status.textContent = "Describe what should change.";
+    status.textContent = i18n.t("Describe what should change.");
     $("promptEditText").focus();
     return;
   }
   const clip = clipOf(target.clip);
   go.disabled = cancel.disabled = true;
   status.classList.remove("bad");
-  status.textContent = "Queueing prompt edit…";
+  status.textContent = i18n.t("Queueing prompt edit…");
   try {
     if (target.folder !== state.folder || !clip?.takes.some(take => take.id === target.take))
       throw new Error("The source take is unavailable. Reopen the render dialog.");
@@ -11841,7 +11838,7 @@ $("promptEditForm").addEventListener("submit", async event => {
       throw new Error("The edit was not queued. Check whether the clip is already rendering.");
     $("promptEdit").close();
     if (clip.id === state.clip) showTab("takes");
-    toast("Prompt edit queued. The new take will appear in Takes.");
+    toast(i18n.t("Prompt edit queued. The new take will appear in Takes."));
   } catch (error) {
     status.textContent = error.message;
     status.classList.add("bad");
@@ -11886,7 +11883,7 @@ function watchMotionSetup() {
     if ($("motionTransferDialog").open) drawMotionModels();
     updateTools();
     renderInspector();
-    if (now === "done") toast("Motion transfer models are ready.");
+    if (now === "done") toast(i18n.t("Motion transfer models are ready."));
     else if (now === "failed") toast("The motion model download stopped: " + (motionSetupJob()?.error || "it failed") + ".", true);
   }, 1000);
 }
@@ -12059,7 +12056,7 @@ function drawMotionCastPicker() {
   if (!members.length) {
     const empty = document.createElement("p");
     empty.className = "motion-cast-empty";
-    empty.textContent = "No cast members with pictures yet — upload or drop an image below.";
+    empty.textContent = i18n.t("No cast members with pictures yet — upload or drop an image below.");
     box.append(empty);
     updateMotionCharPreview();
     return;
@@ -12082,7 +12079,7 @@ function drawMotionCastPicker() {
     if (member.kind === "catalog") {
       const tag = document.createElement("span");
       tag.className = "motion-cast-tag";
-      tag.textContent = "Catalog";
+      tag.textContent = i18n.t("Catalog");
       chip.append(tag);
     }
     chip.addEventListener("click", () => {
@@ -12135,7 +12132,7 @@ function drawMotionModels() {
 
   panel.hidden = !(needsModels || running || motionSetup.expanded || Boolean(backendBlocked));
   if (!report) {
-    $("motionModelsTitle").textContent = "Motion models";
+    $("motionModelsTitle").textContent = i18n.t("Motion models");
     $("motionModelsSummary").textContent = backendBlocked || "";
     $("motionModelsList").replaceChildren();
     $("motionModelsProgress").hidden = true;
@@ -12187,7 +12184,7 @@ function drawMotionModels() {
       say.classList.toggle("bad", live.state === "failed");
       say.classList.toggle("good", live.state === "done" || live.state === "skipped");
     } else if (file.installed) {
-      say.textContent = "In place";
+      say.textContent = i18n.t("In place");
       say.classList.add("good");
     } else if (file.partial) {
       say.textContent = gb(file.partial) + " partial";
@@ -12249,10 +12246,10 @@ async function openMotionTransfer(clip, item = null) {
   const take = activeTake(clip);
   const bounds = motionRangeBounds(clip, take, item);
   if (!bounds || bounds.total < 2 * FPS) {
-    return toast("Select a clip of at least 2 seconds for motion transfer.", true);
+    return toast(i18n.t("Select a clip of at least 2 seconds for motion transfer."), true);
   }
   if (bounds.b - bounds.a < 2 * FPS) {
-    return toast("Mark 2 to 30 seconds within this clip with In and Out, or adjust the range.", true);
+    return toast(i18n.t("Mark 2 to 30 seconds within this clip with In and Out, or adjust the range."), true);
   }
   const sourceClip = editing && clip.motion.source.clip ? clipOf(clip.motion.source.clip) : clip;
   const anchorItem = editing ? null
@@ -12449,18 +12446,18 @@ $("motionDialogForm").addEventListener("submit", async (event) => {
   const span = outFrame - inFrame;
   if (!Number.isInteger(inFrame) || !Number.isInteger(outFrame) || inFrame < 0 || outFrame > target.total || outFrame <= inFrame) {
     status.classList.add("bad");
-    status.textContent = "In and Out frames must fall inside the source clip (0 to " + target.total + ").";
+    status.textContent = i18n.t("In and Out frames must fall inside the source clip (0 to {n}).", { n: target.total });
     return;
   }
   if (span < 2 * FPS || span > MOTION_MAX_SECONDS * FPS) {
     status.classList.add("bad");
-    status.textContent = "Select between 2 and " + MOTION_MAX_SECONDS + " seconds (" + (2 * FPS) + " to " + (MOTION_MAX_SECONDS * FPS) + " frames).";
+    status.textContent = i18n.t("Select between 2 and {max} seconds ({a} to {b} frames).", { max: MOTION_MAX_SECONDS, a: 2 * FPS, b: MOTION_MAX_SECONDS * FPS });
     return;
   }
   const file = motionDroppedFile || $("motionCharFile").files[0];
   if (!motionSelectedCast && !motionSelectedCatalog && !file && !target.existingCharacter) {
     status.classList.add("bad");
-    status.textContent = "Choose a cast member or upload a character reference image.";
+    status.textContent = i18n.t("Choose a cast member or upload a character reference image.");
     return;
   }
   go.disabled = cancel.disabled = true;
@@ -12601,13 +12598,13 @@ function showRange() {
   }
   const range = currentRange();
   $("loop").setAttribute("aria-pressed", String(state.loop));
-  $("loop").title = "Loop " + (range ? "In to Out" : viewing() ? "the whole clip" : "the whole cut");
+  $("loop").title = i18n.t("Loop {what}", { what: range ? i18n.t("In to Out") : viewing() ? i18n.t("the whole clip") : i18n.t("the whole cut") });
   $("markIn").disabled = $("markOut").disabled = !viewEnd();
   $("markIn").classList.toggle("marked", Boolean(range));
   $("markOut").classList.toggle("marked", Boolean(range));
   $("clearRange").hidden = $("rangeLabel").hidden = !range;
   $("rangeLabel").textContent = range ? timecode(range.a) + " – " + timecode(range.b - 1) : "";
-  $("rangeLabel").title = "In to Out, including the Out frame";
+  $("rangeLabel").title = i18n.t("In to Out, including the Out frame");
   $("viewerMore").classList.toggle("marked", Boolean(range));
   $("viewerMore").title = range ? "Playback range " + $("rangeLabel").textContent + ", viewer volume and frame notes"
     : "Playback range, viewer volume and frame notes";
@@ -12634,7 +12631,7 @@ function raterKey() {
   input.type = "password";
   input.autocomplete = "off";
   input.placeholder = set ? "Paste another key to replace it" : "Paste your Gemini API key";
-  input.setAttribute("aria-label", "Gemini API key");
+  input.setAttribute("aria-label", i18n.t("Gemini API key"));
   const keep = document.createElement("button");
   keep.className = "quiet";
   keep.textContent = set ? "Replace" : "Save key";
@@ -12642,7 +12639,7 @@ function raterKey() {
     if (!input.value.trim()) return;
     try {
       rater.key = (await postJson("/settings", { gemini_key: input.value.trim() }, "PUT")).gemini;
-      $("raterResult").textContent = "The key is saved.";
+      $("raterResult").textContent = i18n.t("The key is saved.");
     } catch (error) {
       $("raterResult").textContent = error.message;
     }
@@ -12703,7 +12700,7 @@ async function openRater() {
   await flush();
   const span = rateSpan();
   const seconds = (span.b - span.a) / FPS;
-  $("raterSummary").textContent = "Rate " + span.what + ": " + timecode(span.a) + " to " + timecode(span.b) + ", " + seconds.toFixed(1) + " s."
+  $("raterSummary").textContent = i18n.t("Rate {what}: {a} to {b}, {s} s.", { what: span.what, a: timecode(span.a), b: timecode(span.b), s: seconds.toFixed(1) })
     + (span.b - span.a > RATE_MOST ? " That is more than three minutes: mark a shorter range." : "");
   $("raterResult").textContent = "";
   const past = raterPast(span);
@@ -12714,14 +12711,14 @@ async function openRater() {
     rater.key = (await api("/settings")).gemini;
   } catch (_) {
     rater.key = { set: false };
-    $("raterResult").textContent = "This ComfyUI is running an older H3 Editor: restart it to use ratings.";
+    $("raterResult").textContent = i18n.t("This ComfyUI is running an older H3 Editor: restart it to use ratings.");
   }
   raterKey();
   $("raterGo").onclick = async () => {
     rater.busy = true;
     $("raterGo").disabled = true;
-    $("raterGo").textContent = "Rating";
-    $("raterResult").textContent = "Exporting the range and sending it. A minute of video takes about half a minute.";
+    $("raterGo").textContent = i18n.t("Rating");
+    $("raterResult").textContent = i18n.t("Exporting the range and sending it. A minute of video takes about half a minute.");
     const folder = state.folder;
     try {
       const reply = await postJson("/project/" + encodeURIComponent(folder) + "/rate", { from: span.a, to: span.b });
@@ -12734,7 +12731,7 @@ async function openRater() {
       $("raterResult").textContent = error.message;
     }
     rater.busy = false;
-    $("raterGo").textContent = "Rate";
+    $("raterGo").textContent = i18n.t("Rate");
     $("raterGo").disabled = !rater.key?.set;
   };
 }
@@ -12775,13 +12772,13 @@ const writerCast = () => (state.project.cast || []).filter((person) => person.fi
 
 async function writerPictures() {
   const rows = [];
-  for (const person of writerCast()) rows.push({ label: "@" + person.name + ", a cast member: how they look", ...(await shrinkPicture(assetUrl(person))) });
-  for (const added of writing.added) rows.push({ label: "A picture the user added" + (added.name ? ": " + added.name : ""), ...(await shrinkPicture(added.blob)) });
+  for (const person of writerCast()) rows.push({ label: i18n.t("@{name}, a cast member: how they look", { name: person.name }), ...(await shrinkPicture(assetUrl(person))) });
+  for (const added of writing.added) rows.push({ label: i18n.t("A picture the user added{what}", { what: added.name ? ": " + added.name : "" }), ...(await shrinkPicture(added.blob)) });
   return rows;
 }
 
 function addWriterPicture(blob, name) {
-  if (writing.added.length >= WRITER_ADDED_MOST) return toast("Up to " + WRITER_ADDED_MOST + " added pictures. Remove one first.", true);
+  if (writing.added.length >= WRITER_ADDED_MOST) return toast(i18n.t("Up to {n} added pictures. Remove one first.", { n: WRITER_ADDED_MOST }), true);
   writing.added.push({ blob, name: name || "", thumb: URL.createObjectURL(blob) });
   writing.draw?.();
 }
@@ -12802,7 +12799,7 @@ function picturesStrip() {
   box.className = "writer-pictures";
   const head = document.createElement("span");
   head.className = "writer-pictures-head";
-  head.textContent = "Pictures it sees";
+  head.textContent = i18n.t("Pictures it sees");
   const thumbs = document.createElement("div");
   thumbs.className = "writer-thumbs";
   const hint = document.createElement("p");
@@ -12821,7 +12818,7 @@ function picturesStrip() {
       const drop = document.createElement("button");
       drop.type = "button";
       drop.className = "writer-thumb-remove";
-      drop.setAttribute("aria-label", "Remove this picture");
+      drop.setAttribute("aria-label", i18n.t("Remove this picture"));
       drop.textContent = "\u00d7";
       drop.addEventListener("click", remove);
       figure.append(drop);
@@ -13018,7 +13015,7 @@ function openWriterSetup(then = null) {
     const type = document.createElement("label");
     type.className = "choice";
     const typeTitle = document.createElement("span");
-    typeTitle.textContent = "Provider";
+    typeTitle.textContent = i18n.t("Provider");
     const types = document.createElement("select");
     for (const row of writer.PROVIDERS) {
       const option = document.createElement("option");
@@ -13049,7 +13046,7 @@ function openWriterSetup(then = null) {
     model.input.addEventListener("input", () => (draft.model = model.input.value));
     const list = document.createElement("button");
     list.className = "quiet";
-    list.textContent = "List models";
+    list.textContent = i18n.t("List models");
     list.addEventListener("click", async () => {
       note(kind.local ? "Asking ComfyUI for its text models." : "Asking the endpoint for its models.");
       list.disabled = true;
@@ -13066,7 +13063,7 @@ function openWriterSetup(then = null) {
     const modelRow = document.createElement("div");
     modelRow.className = "writer-model";
     modelRow.append(model.wrap, list);
-    const key = plainField(kind.key ? "API key" : "API key, if the endpoint asks for one", draft.key, { type: "password", placeholder: "Paste your key" });
+    const key = plainField(kind.key ? i18n.t("API key") : i18n.t("API key, if the endpoint asks for one"), draft.key, { type: "password", placeholder: i18n.t("Paste your key") });
     key.input.addEventListener("input", () => (draft.key = key.input.value));
     // A model server on this machine shares the GPU with ComfyUI, so ComfyUI can make room for it first.
     const free = document.createElement("label");
@@ -13153,11 +13150,11 @@ function openWriter(job) {
   const using = document.createElement("div");
   using.className = "writer-using";
   const named = document.createElement("span");
-  named.textContent = "Uses " + given.model + (writer.provider(given.type).local ? ", run by this ComfyUI." : " on " + writer.provider(given.type).title + ".");
+  named.textContent = i18n.t("Uses {model}{where}", { model: given.model, where: writer.provider(given.type).local ? i18n.t(", run by this ComfyUI.") : i18n.t(" on {title}.", { title: writer.provider(given.type).title }) });
   const change = document.createElement("button");
   change.className = "quiet small";
-  change.textContent = "Change";
-  change.title = "Choose another model or provider";
+  change.textContent = i18n.t("Change");
+  change.title = i18n.t("Choose another model or provider");
   change.addEventListener("click", () => {
     if (writing.busy) return;
     $("writer").close();
@@ -13189,7 +13186,7 @@ function openWriter(job) {
       $("writerPreview").replaceChildren(...job.show(made));
       $("writerUse").textContent = job.use(made);
       $("writerUse").disabled = false;
-      $("writerGo").textContent = "Write again";
+      $("writerGo").textContent = i18n.t("Write again");
       const seen = writer.lastSeen();
       writerNote("Read it before you use it. Nothing has changed yet."
         + (seen.blind ? " This model takes no pictures, so it wrote from the text alone." : seen.pictures ? " It was sent " + seen.pictures + (seen.pictures === 1 ? " picture" : " pictures") + "; a model that cannot see writes from the text." : "")
@@ -13286,7 +13283,7 @@ function openRewrite(clip) {
 function openWriteShots() {
   const brief = plainField("Describe the video", "", {
     area: true,
-    placeholder: "Who is in it, where it happens, what happens, and what is said. For example: a 20 second teaser for a seaside cafe opening at dawn.",
+    placeholder: i18n.t("Who is in it, where it happens, what happens, and what is said. For example: a 20 second teaser for a seaside cafe opening at dawn."),
   });
   brief.input.classList.add("big");
   const count = plainField("Shots", 4, { type: "number" });
@@ -13299,7 +13296,7 @@ function openWriteShots() {
   numbers.className = "writer-numbers";
   numbers.append(count.wrap, each.wrap);
   openWriter({
-    title: "Write shots",
+    title: i18n.t("Write shots"),
     fields: [brief.wrap, numbers],
     go: "Write shots",
     use: (made) => (made ? "Add " + made.length + (made.length === 1 ? " clip" : " clips") : "Add clips"),
@@ -13328,7 +13325,7 @@ function openWriteShots() {
       state.tab = "shot";
       save();
       renderAll();
-      toast("Added " + made.length + (made.length === 1 ? " clip" : " clips") + " at the end of the cut. Render all drafts to see them.");
+      toast(i18n.t(made.length === 1 ? "Added 1 clip at the end of the cut. Render all drafts to see them." : "Added {n} clips at the end of the cut. Render all drafts to see them.", { n: made.length }));
     },
   });
 }
@@ -13342,7 +13339,7 @@ function rewriteButton(clip) {
   const words = document.createElement("span");
   words.textContent = String(clip.action || "").trim() ? "Rewrite" : "Write";
   button.append(icon("sparkle"), words);
-  button.title = "A language model writes this shot's text, for you to read before it replaces anything";
+  button.title = i18n.t("A language model writes this shot's text, for you to read before it replaces anything");
   button.addEventListener("click", (event) => {
     event.preventDefault();
     openRewrite(clip);
@@ -13356,8 +13353,8 @@ function writingSection() {
   const shots = document.createElement("button");
   shots.className = "quiet wide";
   shots.dataset.key = "Write shots";
-  shots.textContent = "Write shots";
-  shots.title = "Describe the video, and a language model writes its shots as new clips";
+  shots.textContent = i18n.t("Write shots");
+  shots.title = i18n.t("Describe the video, and a language model writes its shots as new clips");
   shots.addEventListener("click", openWriteShots);
   const setup = document.createElement("button");
   setup.className = "quiet wide";
@@ -13371,8 +13368,8 @@ function writingSection() {
   const translateFields = document.createElement("button");
   translateFields.className = "quiet wide";
   translateFields.dataset.key = "Translate fields";
-  translateFields.textContent = "Translate fields";
-  translateFields.title = "Send every field a prompt reads to the model, in both languages, and keep the answers in the cache";
+  translateFields.textContent = i18n.t("Translate fields");
+  translateFields.title = i18n.t("Send every field a prompt reads to the model, in both languages, and keep the answers in the cache");
   translateFields.addEventListener("click", () => fillTranslations("en", true).then(() => fillTranslations("zh", true)));
   const pair = document.createElement("div");
   pair.className = "pair buttons";
@@ -13402,7 +13399,7 @@ function updateClock() {
   frames.className = "frames-part";
   frames.textContent = now.slice(-3);
   $("time").replaceChildren(now.slice(0, -3), frames);
-  $("total").textContent = "of " + timecode(viewEnd());
+  $("total").textContent = i18n.t("of {time}", { time: timecode(viewEnd()) });
   drawNotes();
 }
 
@@ -13492,7 +13489,7 @@ function bindBlock(block, item, clip) {
 function splitAtPlayhead() {
   const item = itemAt(state.playhead);
   if (!item || state.playhead <= item.start || state.playhead >= itemEnd(item)) {
-    toast("Move the playhead over a clip to split it.");
+    toast(i18n.t("Move the playhead over a clip to split it."));
     return;
   }
   checkpoint();
@@ -13521,7 +13518,7 @@ function removeSelected() {
     return;
   }
   if (!state.item) {
-    toast("Select a clip or a gap on the timeline first.");
+    toast(i18n.t("Select a clip or a gap on the timeline first."));
     return;
   }
   checkpoint();
@@ -13753,11 +13750,11 @@ function actionsAt(target, x) {
       act("Use the voice of the clip under the playhead", () => grabVoice(person)), "-",
       act("Remove from the cast", () => removePerson(person), { danger: true })] };
   }
-  if (target.closest(".stage")) return { title: "Viewer", rows: [
+  if (target.closest(".stage")) return { title: i18n.t("Viewer"), rows: [
     byId("play", state.playing ? "Pause" : "Play"), byId("markIn", "Mark In at playhead"), byId("markOut", "Mark Out at playhead"), "-", ...viewerActions()] };
   const noteId = target.closest("[data-note]")?.dataset.note;
   const note = noteId && notesOf().find(n => n.id === noteId);
-  if (note) return { title: "Frame note", rows: [
+  if (note) return { title: i18n.t("Frame note"), rows: [
     act("Go to this frame", () => goToNote(note)),
     act("Show note in inspector", () => { showWorkspacePanel("inspector"); showNoteInList(note.id); }),
     act(note.status === "resolved" ? "Reopen note" : "Resolve note", () => setNoteStatus(note, note.status === "resolved")),
@@ -13771,7 +13768,7 @@ function actionsAt(target, x) {
     ] };
   }
   const check = target.closest("#tlContent button.soft-mark");
-  if (check) return { title: "Timeline check", rows: [buttonAction(check, "Inspect this frame")] };
+  if (check) return { title: i18n.t("Timeline check"), rows: [buttonAction(check, i18n.t("Inspect this frame"))] };
   const styleMarker = target.closest("[data-style-item]");
   if (styleMarker) {
     const item = state.project.timeline.find(row => row.id === styleMarker.dataset.styleItem);
@@ -13785,7 +13782,7 @@ function actionsAt(target, x) {
     ] };
   }
   const bridge = target.closest(".gap-bridge");
-  if (bridge) return { title: "Gap", rows: [buttonAction(bridge, "Generate a bridge")] };
+  if (bridge) return { title: i18n.t("Gap"), rows: [buttonAction(bridge, i18n.t("Generate a bridge"))] };
   if (target.closest("#timeline")) return timelineSurfaceActions(target, x);
   const bin = binOf(target.closest(".bin-group")?.dataset.bin);
   if (bin) return { title: bin.name, rows: [
@@ -13793,11 +13790,11 @@ function actionsAt(target, x) {
     act("New clip in this bin", () => { selectBin(bin.id); addClip(); }),
     act("Delete bin", () => deleteBin(bin), { danger: true }),
   ] };
-  if (target.closest("#cast, .cast-head")) return { title: "Cast", rows: [
+  if (target.closest("#cast, .cast-head")) return { title: i18n.t("Cast"), rows: [
     byId("castToggle", $("cast").hidden ? "Expand Cast" : "Collapse Cast"), "-",
     byId("addCast", "Add reference"), byId("addVoice", "Add voice"), byId("addFromCatalog", "From the catalog"),
     ...(!$("addRefmod").hidden ? [byId("addRefmod", "Add RefMod")] : [])] };
-  if (target.closest(".bin")) return { title: "Clips", rows: [
+  if (target.closest(".bin")) return { title: i18n.t("Clips"), rows: [
     byId("clipsToggle", $("clips").hidden ? "Expand Clips" : "Collapse Clips"),
     byId("clipsView", $("clipsView").title), "-",
     byId("newClip", "New clip"), byId("importClip", "Import footage"), byId("newBin", "New bin")] };
@@ -13807,8 +13804,8 @@ function actionsAt(target, x) {
     const actions = section ? [...section.querySelectorAll("button")].filter(b => b.offsetWidth) : [];
     const summary = section?.querySelector(":scope > summary");
     if (summary) actions.unshift(summary);
-    return { title: section?.querySelector("h3, summary")?.textContent || "Inspector",
-      rows: [...actions.map(b => buttonAction(b, b === summary ? (section.open ? "Collapse section" : "Expand section") : undefined)),
+    return { title: section?.querySelector("h3, summary")?.textContent || i18n.t("Inspector"),
+      rows: [...actions.map(b => buttonAction(b, b === summary ? (section.open ? i18n.t("Collapse section") : i18n.t("Expand section")) : undefined)),
         ...(actions.length ? ["-"] : []), ...controls.map(b => buttonAction(b, i18n.t("Show {label}", { label: b.title }))) ] };
   }
   const splitter = target.closest('[role="separator"]');
@@ -13819,8 +13816,8 @@ function actionsAt(target, x) {
       try { localStorage.removeItem("h3take.timeline"); } catch (_) {}
       renderTimeline();
     })] };
-  if (target.closest(".workspace-panels")) return { title: "Workspace panels", rows: [...workspacePanels].map(buttonAction) };
-  return { title: state.project.name || "Project", rows: [
+  if (target.closest(".workspace-panels")) return { title: i18n.t("Workspace panels"), rows: [...workspacePanels].map(buttonAction) };
+  return { title: state.project.name || i18n.t("Project"), rows: [
     byId("project", "Switch project"), byId("newProject", "New project"), byId("export", "Export the cut"), byId("shortcuts", "Keyboard shortcuts")] };
 }
 
@@ -13839,15 +13836,15 @@ function timelineSurfaceActions(target, x) {
     ? Math.max(0, Math.min(sceneEnd(), Math.floor((x - $("tlContent").getBoundingClientRect().left) / state.zoom))) : state.playhead;
   const move = () => { setSource(null); seek(frame); };
   const at = (label, run) => act(label, () => { move(); run(); });
-  const timeline = [act("Move playhead here", move), at("Mark In here", markIn), at("Mark Out here", markOut), byId("fit", "Fit timeline")];
-  if (!lane) return { title: "Timeline", rows: [byId("generate", "Generate from selection"), byId("addSound", "Add sound"), byId("addEffect", "Add VFX"), ...timeline] };
-  if (lane === $("ruler")) return { title: "Timeline ruler", rows: timeline };
-  if (lane === $("laneX")) return { title: "VFX lane", rows: [at("Add VFX here", addEffect), ...timeline] };
-  if (lane === $("laneStyle")) return { title: "Look lane", rows: [at("Add style marker here", addStyleMarker), ...timeline] };
+  const timeline = [act(i18n.t("Move playhead here"), move), at(i18n.t("Mark In here"), markIn), at(i18n.t("Mark Out here"), markOut), byId("fit", i18n.t("Fit timeline"))];
+  if (!lane) return { title: i18n.t("Timeline"), rows: [byId("generate", i18n.t("Generate from selection")), byId("addSound", i18n.t("Add sound")), byId("addEffect", i18n.t("Add VFX")), ...timeline] };
+  if (lane === $("ruler")) return { title: i18n.t("Timeline ruler"), rows: timeline };
+  if (lane === $("laneX")) return { title: i18n.t("VFX lane"), rows: [at(i18n.t("Add VFX here"), addEffect), ...timeline] };
+  if (lane === $("laneStyle")) return { title: i18n.t("Look lane"), rows: [at(i18n.t("Add style marker here"), addStyleMarker), ...timeline] };
   if (lane.classList.contains("a")) {
     const track = lane === $("laneA") ? 0 : Number(lane.dataset.lane) + 1;
     const controls = document.querySelector('.sound-head[data-track="' + track + '"]');
-    return { title: controls.querySelector("span").textContent, rows: [at("Add sound here", addSound),
+    return { title: controls.querySelector("span").textContent, rows: [at(i18n.t("Add sound here"), addSound),
       ...[...controls.querySelectorAll("button")].map(button =>
         buttonAction(button, button.dataset.trackControl === "display" ? button.title : undefined)), ...timeline] };
   }
@@ -14061,7 +14058,7 @@ function setMonitor(level, muted) {
   const percent = Math.round((muted ? 0 : monitor) * 100) + "%";
   $("volume").value = String(muted ? 0 : monitor);
   $("volume").setAttribute("aria-valuetext", percent);
-  $("volume").title = "Viewer volume, " + percent + ". The export is not changed";
+  $("volume").title = i18n.t("Viewer volume, {p}. The export is not changed", { p: percent });
   $("volumeValue").textContent = percent;
   relevel();
 }
@@ -14226,7 +14223,7 @@ function toggleComparison(clip, take, advance = false) {
   const a = previous ? (advance ? previous.b : previous.a) : activeTake(clip);
   if (!a || !take || take.id === a.id) return;
   if (noting.active) {
-    toast("Save or cancel the frame note before comparing takes.", true);
+    toast(i18n.t("Save or cancel the frame note before comparing takes."), true);
     return;
   }
   const fromSource = viewing()?.id === clip.id;
@@ -14283,8 +14280,8 @@ function showComparison(clip, pair) {
   }
   const [width, height] = front.readyState >= 1 && front.videoHeight ? [front.videoWidth, front.videoHeight] : takeShape(pair.a);
   wipe.style.setProperty("--compare-frame", width / height);
-  $("compareA").textContent = "A · Take " + (clip.takes.indexOf(pair.a) + 1);
-  $("compareB").textContent = "B · Take " + (clip.takes.indexOf(pair.b) + 1);
+  $("compareA").textContent = i18n.t("A · Take {n}", { n: clip.takes.indexOf(pair.a) + 1 });
+  $("compareB").textContent = i18n.t("B · Take {n}", { n: clip.takes.indexOf(pair.b) + 1 });
   load(video, viewUrl(pair.b.file, pair.b.subfolder));
   syncComparison(state.sourceFrame / FPS + (state.playing ? 0 : STILL));
 }
@@ -14706,7 +14703,7 @@ async function renderClip(clip, quality, detail, upscaler, edit, seed, part) {
   const shown = activeTake(clip);
   if (!edit && quality !== "upscale" && quality !== "face_detail" && !(quality === "finish" && (shown?.sprite || shown?.edit)) && !clip.motion && !clip.action.trim()) {
     selectClip(clip.id);
-    toast("Describe what happens in " + clip.name + " before rendering it.", true);
+    toast(i18n.t("Describe what happens in {name} before rendering it.", { name: clip.name }), true);
     return;
   }
   try {
@@ -14725,7 +14722,7 @@ async function renderClip(clip, quality, detail, upscaler, edit, seed, part) {
     if (clip.motion && typeof motionTabState !== "undefined") motionTabState.report = null;
     renderAll();
     if (result.job?.finish_fallback) toast(result.job.finish_fallback);
-    else if (result.job?.part) toast("Finishing " + timecode(result.job.part.in) + " – " + timecode(result.job.part.out - 1) + " from draft latents.");
+    else if (result.job?.part) toast(i18n.t("Finishing {from} – {to} from draft latents.", { from: timecode(result.job.part.in), to: timecode(result.job.part.out - 1) }));
     return true;
   } catch (error) {
     if (edit) throw error;
@@ -14745,7 +14742,7 @@ async function cancelJob(job) {
     if (!unsaved()) adopt(result.project);
     updateQueue();
     renderAll();
-    toast("Render cancelled.");
+    toast(i18n.t("Render cancelled."));
   } catch (error) {
     toast(error.message, true);
   }
@@ -14864,7 +14861,7 @@ function onMessage({ type, data }) {
     refreshMotionLive(job);
   } else if (type === "execution_error") {
     job.reported = true;
-    toast("The render of " + (clipOf(job.clip)?.name || "a clip") + " failed: " + (data.exception_message || "see the ComfyUI log"), true);
+    toast(i18n.t("The render of {name} failed: {why}", { name: clipOf(job.clip)?.name || i18n.t("a clip"), why: data.exception_message || i18n.t("see the ComfyUI log") }), true);
   }
 }
 
@@ -15022,7 +15019,7 @@ function projectRow(folder, index) {
   const facts = document.createElement("span");
   facts.className = "project-facts";
   for (const fact of projectFacts(card)) facts.append(Object.assign(document.createElement("span"), { textContent: fact }));
-  if (card.rendering) facts.append(Object.assign(document.createElement("span"), { className: "project-live", textContent: "Rendering" }));
+  if (card.rendering) facts.append(Object.assign(document.createElement("span"), { className: "project-live", textContent: i18n.t("Rendering") }));
   text.append(title, facts);
   const when = Object.assign(document.createElement("span"), { className: "project-when", textContent: sinceChange(card.changed) });
   row.append(shot, text, when);
@@ -15051,7 +15048,7 @@ function fillProjects(keep = null) {
   projectPick.shown = typed ? all.filter((folder) => titleOf(folder).toLowerCase().includes(typed) || folder.toLowerCase().includes(typed)) : all;
   const rows = projectPick.shown.map(projectRow);
   $("projectRows").replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement("p"), { className: "project-none",
-    textContent: "No project has that in its name." })]));
+    textContent: i18n.t("No project has that in its name.") })]));
   $("projectCount").textContent = typed ? projectPick.shown.length + " of " + all.length : all.length + (all.length === 1 ? " project" : " projects");
   projectPick.drawn = projectsRead();
   const marked = projectPick.shown.indexOf(keep || (typed ? null : state.folder));
@@ -15196,7 +15193,7 @@ function watchSetup() {
     await refreshProjects(state.folder);
     renderInspector();
     if (now === "done") toast(setup.report?.ready ? "The models are in. You can render now." : "The download is done.");
-    else if (now === "failed") toast("The model download stopped: " + (setupJob()?.error || "it failed") + ".", true);
+    else if (now === "failed") toast(i18n.t("The model download stopped: {error}.", { error: setupJob()?.error || i18n.t("it failed") }), true);
   }, 1000);
 }
 
@@ -15219,7 +15216,7 @@ function drawSetup() {
   const rows = new Map((job?.files || []).map((row) => [row.id, row]));
   const missing = report.files.filter((f) => report.missing.includes(f.id));
   const lead = $("setupLead");
-  if (running) lead.textContent = "Downloading the files " + report.profile + " needs, from Hugging Face into ComfyUI's models folders. You can close this: it carries on.";
+  if (running) lead.textContent = i18n.t("Downloading the files {profile} needs, from Hugging Face into ComfyUI's models folders. You can close this: it carries on.", { profile: report.profile });
   else if (!report.missing.length) lead.textContent = report.ready ? "Every file " + report.profile + " needs is in place. You can render." : "Nothing is left to download.";
   else lead.innerHTML = "H3 Editor renders with <b></b>. These files are not in this ComfyUI yet. <b>Download</b> fetches them from Hugging Face, " +
     "puts each one in its folder under ComfyUI's models and checks it against the file published there. A file already in place is left as it is.";
@@ -15254,7 +15251,7 @@ function drawSetup() {
       if (live.error) say.textContent += ": " + live.error;
       say.classList.toggle("bad", live.state === "failed");
       say.classList.toggle("good", live.state === "done" || live.state === "skipped");
-    } else if (file.page) say.textContent = "Get it from its page";
+    } else if (file.page) say.textContent = i18n.t("Get it from its page");
     else if (file.partial) say.textContent = gb(file.partial) + " already here: carries on from there";
     else say.textContent = file.for === "final" ? "For finals" : "Needed to render";
     row.append(name, size, say);
@@ -15291,7 +15288,7 @@ function drawSetup() {
     link.href = file.page;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = "its page on Civitai";
+    link.textContent = i18n.t("its page on Civitai");
     manualNote.append("The " + file.title.split(",")[0] + " is on Civitai, which asks you to sign in to download it: get " + file.file + " from ", link,
       " and put it in " + (file.folder_shown || "models/" + file.folder) + ". Finals render without it until then. ");
   }
@@ -15304,12 +15301,12 @@ function drawSetup() {
   result.textContent = "";
   if (!running && report.short?.length) {
     const short = report.short[0];
-    result.textContent = "There is not enough room for them: " + short.folder + " needs " + gb(short.needs) + " and has " + gb(short.free) + " free.";
+    result.textContent = i18n.t("There is not enough room for them: {folder} needs {needs} and has {free} free.", { folder: short.folder, needs: gb(short.needs), free: gb(short.free) });
     result.classList.add("bad");
   } else if (job?.state === "failed" && !running) {
     result.textContent = job.error + ".";
     result.classList.add("bad");
-  } else if (job?.state === "done" && report.ready) result.textContent = "Done. Close this and render your first clip.";
+  } else if (job?.state === "done" && report.ready) result.textContent = i18n.t("Done. Close this and render your first clip.");
   const go = $("setupGo");
   const left = setupLeft(report);
   go.hidden = running;
@@ -15365,7 +15362,7 @@ $("newProject").addEventListener("click", () => {
   formatOptions($("creatorFormat"), "16:9");
   $("creatorRatioField").hidden = true;
   $("creatorRatio").value = "5:4";
-  hint.textContent = "Its name becomes its folder in ComfyUI's output folder. The format can be changed later.";
+  hint.textContent = i18n.t("Its name becomes its folder in ComfyUI's output folder. The format can be changed later.");
   hint.classList.remove("bad");
   $("creatorGo").disabled = false;
   $("creator").showModal();
@@ -15429,7 +15426,7 @@ function ask({ title, label = "Name", value = null, note = "", confirm, danger =
       if (value === null) return finish(true);
       const name = input.value.trim();
       if (/[A-Za-z0-9]/.test(name)) return finish(name);
-      $("askerNote").textContent = "Give it a name with letters or numbers.";
+      $("askerNote").textContent = i18n.t("Give it a name with letters or numbers.");
       $("askerNote").classList.add("bad");
       input.focus();
     }
@@ -15461,7 +15458,7 @@ $("projectStorage").addEventListener("click", () => {
   let report = null;
   unused.checked = true;
   $("storageSummary").textContent = title;
-  $("storageUnusedSize").textContent = $("storageAllSize").textContent = "…";
+  $("storageUnusedSize").textContent = $("storageAllSize").textContent = i18n.t("…");
   dialog.showModal();
 
   function updateControls() {
@@ -15494,13 +15491,13 @@ $("projectStorage").addEventListener("click", () => {
       $("storageAllSize").textContent = sizeText(result.all.bytes);
       if (cleanup) {
         const removed = result.removed;
-        status.textContent = "Cleared " + removed.files + (removed.files === 1 ? " file" : " files") + " (" + sizeText(removed.bytes) + ").";
+        status.textContent = i18n.t(removed.files === 1 ? "Cleared 1 file ({size})." : "Cleared {n} files ({size}).", { n: removed.files, size: sizeText(removed.bytes) });
         if (result.failed) {
           status.textContent += " Could not remove " + result.failed + ". Check file permissions or try again when the files are closed.";
           status.classList.add("bad");
         }
       } else if (result.rendering) {
-        status.textContent = "Refresh after this project’s renders finish to clear cached latents.";
+        status.textContent = i18n.t("Refresh after this project’s renders finish to clear cached latents.");
       } else {
         status.textContent = !count ? "This project’s latent cache is empty."
           : !result.unused.files ? "Every cached file is referenced by this project." : "Clearing the cache keeps your videos and exports.";
@@ -15523,7 +15520,7 @@ $("projectStorage").addEventListener("click", () => {
 });
 
 $("projectRename").addEventListener("click", async () => {
-  const name = await ask({ title: "Rename the project", value: projectTitle(), confirm: "Rename",
+  const name = await ask({ title: i18n.t("Rename the project"), value: projectTitle(), confirm: i18n.t("Rename"),
     note: "Only its name changes. Its folder in ComfyUI's output keeps the name it was made with." });
   if (!name || name === projectTitle()) return;
   try {
@@ -15531,23 +15528,23 @@ $("projectRename").addEventListener("click", async () => {
     const reply = await postJson("/project/" + state.folder + "/rename", { name, client_id: clientId });
     adopt(reply.project);
     await refreshProjects(state.folder);
-    toast("The project is now called " + name + ".");
+    toast(i18n.t("The project is now called {name}.", { name }));
   } catch (error) {
     toast(error.message, true);
   }
 });
 
 $("projectDuplicate").addEventListener("click", async () => {
-  const name = await ask({ title: "Duplicate the project", value: projectTitle() + " copy", confirm: "Duplicate",
+  const name = await ask({ title: i18n.t("Duplicate the project"), value: projectTitle() + i18n.t(" copy"), confirm: i18n.t("Duplicate"),
     note: "The copy gets its own folder, with the clips, takes and pictures. A project with many finals takes a while to copy." });
   if (!name) return;
   try {
     await flush();
-    toast("Copying " + projectTitle() + ".");
+    toast(i18n.t("Copying {name}.", { name: projectTitle() }));
     const { folder } = await postJson("/project/" + state.folder + "/duplicate", { name, client_id: clientId });
     await refreshProjects(folder);
     await openProject(folder);
-    toast("This is " + name + ", a copy. The original is untouched.");
+    toast(i18n.t("This is {name}, a copy. The original is untouched.", { name }));
   } catch (error) {
     toast(error.message, true);
   }
@@ -15574,8 +15571,8 @@ $("projectDownload").addEventListener("click", async () => {
   } catch (_) {}
   const levels = $("packerLevels");
   const result = $("packerResult");
-  $("packerTitle").textContent = "Download " + projectTitle();
-  result.textContent = "Measuring the project.";
+  $("packerTitle").textContent = i18n.t("Download {name}", { name: projectTitle() });
+  result.textContent = i18n.t("Measuring the project.");
   result.classList.remove("bad");
   levels.replaceChildren();
   $("packerGo").disabled = true;
@@ -15630,7 +15627,7 @@ $("projectDownload").addEventListener("click", async () => {
     link.click();
     link.remove();
     $("packer").close();
-    toast("Making the zip of " + projectTitle() + ", " + sizeText(sizes[keep]?.bytes || 0) + ". The download starts when it is ready.");
+    toast(i18n.t("Making the zip of {name}, {size}. The download starts when it is ready.", { name: projectTitle(), size: sizeText(sizes[keep]?.bytes || 0) }));
   };
 });
 $("packerClose").addEventListener("click", () => $("packer").close());
@@ -15649,15 +15646,15 @@ $("projectOpen").addEventListener("click", async () => {
   $("openerFile").textContent = file.name + ", " + sizeText(file.size);
   bar.classList.remove("working");
   fill.style.width = "0%";
-  result.textContent = "Uploading.";
+  result.textContent = i18n.t("Uploading.");
   result.classList.remove("bad");
-  cancel.textContent = "Cancel";
+  cancel.textContent = i18n.t("Cancel");
   dialog.showModal();
   const fail = (message) => {
     bar.classList.remove("working");
     result.textContent = message;
     result.classList.add("bad");
-    cancel.textContent = "Close";
+    cancel.textContent = i18n.t("Close");
     cancel.onclick = () => dialog.close();
   };
   // Sent as the body, as it is: the server writes it to disk as it arrives, whatever its size.
@@ -15669,11 +15666,11 @@ $("projectOpen").addEventListener("click", async () => {
     const share = event.loaded / event.total;
     fill.style.width = Math.round(share * 100) + "%";
     bar.setAttribute("aria-valuenow", String(Math.round(share * 100)));
-    result.textContent = "Uploading, " + sizeText(event.loaded) + " of " + sizeText(event.total) + ".";
+    result.textContent = i18n.t("Uploading, {loaded} of {total}.", { loaded: sizeText(event.loaded), total: sizeText(event.total) });
   };
   request.upload.onload = () => {
     bar.classList.add("working");
-    result.textContent = "Unpacking the project.";
+    result.textContent = i18n.t("Unpacking the project.");
   };
   request.onerror = () => fail("The upload stopped. Is ComfyUI still running?");
   request.onload = async () => {
@@ -15690,19 +15687,19 @@ $("projectOpen").addEventListener("click", async () => {
     if (reply.missing_loras?.length) notes.push("Not on this machine: " + reply.missing_loras.join(", ") + ".");
     if (reply.patches_off?.length) notes.push("Its model patches are switched off: tick the ones you trust in the Project tab to render with them.");
     if (reply.keep === "text") notes.push("It holds no renders: render its clips to see them.");
-    toast("Opened " + reply.name + "." + (notes.length ? " " + notes.join(" ") : ""));
+    toast(i18n.t("Opened {name}.{notes}", { name: reply.name, notes: notes.length ? " " + notes.join(" ") : "" }));
   };
   cancel.onclick = () => {
     request.abort();
     dialog.close();
-    toast("Stopped opening " + file.name + ". Nothing was added.");
+    toast(i18n.t("Stopped opening {name}. Nothing was added.", { name: file.name }));
   };
   request.send(file);
 });
 
 $("projectDelete").addEventListener("click", async () => {
   const title = projectTitle();
-  const sure = await ask({ title: "Delete " + title + "?", confirm: "Delete project", danger: true,
+  const sure = await ask({ title: i18n.t("Delete {name}?", { name: title }), confirm: "Delete project", danger: true,
     note: "It moves to the .trash folder inside h3take_projects in ComfyUI's output, with all its renders. Nothing is erased: move the folder back by hand to have it again." });
   if (!sure) return;
   try {
@@ -15810,7 +15807,7 @@ async function renderTimelineClips(quality) {
       const shown = activeTake(c);
       return Boolean(shown && (shown.quality === "draft" || (shown.quality === "final" && shown.final_ranges?.length)));
     });
-    if (!drafts.length) return toast("No timeline clips currently show a draft to finish.");
+    if (!drafts.length) return toast(i18n.t("No timeline clips currently show a draft to finish."));
     waiting = drafts.filter((c) => !finishOff(c, null));
     if (!waiting.length) {
       const reason = finishOff(drafts[0], null);
@@ -15848,7 +15845,7 @@ async function renderTimelineClips(quality) {
           if (fresh && !jobFor(fresh.id)) await renderClip(fresh, quality);
         }
       }
-    } else if (!blank.length) toast("Those clips are already queued or rendering.");
+    } else if (!blank.length) toast(i18n.t("Those clips are already queued or rendering."));
     if (blank.length) {
       toast((blank.length === 1 ? blank[0].name + " has" : blank.length + " clips have") + " nothing in What happens yet, so " + (blank.length === 1 ? "it was" : "they were") + " left out.", true);
     }
@@ -15864,12 +15861,12 @@ async function cancelRenders(quality = null) {
     await flush();
     if (folder !== state.folder) return;
     const result = await postJson("/project/" + folder + "/cancel", { all: true, quality, client_id: clientId });
-    if (!result.cancelled.length) return toast("No matching renders to cancel.");
+    if (!result.cancelled.length) return toast(i18n.t("No matching renders to cancel."));
     if (folder === state.folder) for (const id of result.cancelled) {
       const job = state.jobs.get(id);
       if (job) job.reported = true;
     }
-    toast("Cancelled " + result.cancelled.length + (quality ? " final" : " render") + (result.cancelled.length === 1 ? "." : "s."));
+    toast(i18n.t(result.cancelled.length === 1 ? (quality ? "Cancelled 1 final." : "Cancelled 1 render.") : (quality ? "Cancelled {n} finals." : "Cancelled {n} renders."), { n: result.cancelled.length }));
   } catch (error) { toast(error.message, true); }
   finally {
     batchCancelling = false;
@@ -15908,7 +15905,7 @@ async function openExporter() {
     return;
   }
   if (!plan.clips) {
-    toast("There are no rendered clips on the timeline to export.", true);
+    toast(i18n.t("There are no rendered clips on the timeline to export."), true);
     return;
   }
   const full = [plan.width, plan.height];
@@ -15926,7 +15923,7 @@ async function openExporter() {
   matte.value = "flat";
   $("exporterSpanRow").hidden = !span;
   scope.value = span ? "range" : "all";
-  if (span) scope.options[1].textContent = "Marked range, " + timecode(span.from) + " – " + timecode(span.to - 1);
+  if (span) scope.options[1].textContent = i18n.t("Marked range, {from} – {to}", { from: timecode(span.from), to: timecode(span.to - 1) });
   scope.onchange = format.onchange = matte.onchange = () => {
     const current = scope.value === "range" ? markedPlan : plan;
     const alpha = format.value === "webm-alpha";
@@ -15950,11 +15947,11 @@ async function openExporter() {
   scope.dataset.range = JSON.stringify(span);
   $("exporterName").value = state.folder;
   try { $("exporterDownload").checked = localStorage.getItem("h3take.export.download") !== "no"; } catch (_) {}
-  result.textContent = "It is saved in ComfyUI's output folder, under " + "h3take_projects/" + state.folder + "/exports.";
+  result.textContent = i18n.t("It is saved in ComfyUI's output folder, under {subfolder}.", { subfolder: "h3take_projects/" + state.folder + "/exports" });
   result.classList.remove("bad");
   $("exporterLink").hidden = true;
   go.disabled = false;
-  go.textContent = "Export";
+  go.textContent = i18n.t("Export");
   dialog.showModal();
 }
 
@@ -15965,7 +15962,7 @@ async function runExport() {
   const download = $("exporterDownload").checked;
   try { localStorage.setItem("h3take.export.download", download ? "yes" : "no"); } catch (_) {}
   go.disabled = true;
-  go.textContent = "Exporting";
+  go.textContent = i18n.t("Exporting");
   link.hidden = true;
   result.classList.remove("bad");
   const format = $("exporterFormat").value;
@@ -15981,14 +15978,14 @@ async function runExport() {
     link.setAttribute("download", made.filename);
     link.hidden = false;
     link.textContent = download ? "Download again" : "Download";
-    result.textContent = "Saved " + made.filename + ", " + megabytes(made.bytes) + ", in " + made.subfolder + " of ComfyUI's output folder.";
+    result.textContent = i18n.t("Saved {file}, {size}, in {subfolder} of ComfyUI's output folder.", { file: made.filename, size: megabytes(made.bytes), subfolder: made.subfolder });
     if (download) link.click();
   } catch (error) {
     result.classList.add("bad");
     result.textContent = error.message;
   }
   go.disabled = false;
-  go.textContent = "Export again";
+  go.textContent = i18n.t("Export again");
 }
 
 $("export").addEventListener("click", openExporter);
@@ -16367,7 +16364,7 @@ $("compareVideo").addEventListener("seeked", () => {
 $("compareVideo").addEventListener("error", () => {
   if (!state.comparison) return;
   closeComparison();
-  toast("Could not load take B for comparison.", true);
+  toast(i18n.t("Could not load take B for comparison."), true);
 });
 const viewerScreen = $("screen");
 viewerScreen.addEventListener("dragover", event => {
@@ -16445,7 +16442,7 @@ tlContent.addEventListener("drop", (event) => {
     if (footage.length) void importFootageFiles(footage, { place: true, start });
     if (audio.length) void addSoundFiles(audio, start);
     if (!footage.length && !audio.length) {
-      toast("Drop a video (MP4, MOV, WebM, MKV), picture (PNG, JPEG, WebP), or audio file onto the timeline.", true);
+      toast(i18n.t("Drop a video (MP4, MOV, WebM, MKV), picture (PNG, JPEG, WebP), or audio file onto the timeline."), true);
     }
     return;
   }
@@ -16719,17 +16716,17 @@ function fitNoteBox() {
 
 function startNote() {
   if (state.comparison) {
-    toast("Finish comparing takes before adding a frame note.", true);
+    toast(i18n.t("Finish comparing takes before adding a frame note."), true);
     return;
   }
   if (state.playing) setPlaying(false);
   const target = noteTarget();
   if (!target) {
-    toast("Stop on a rendered frame to write a note there.");
+    toast(i18n.t("Stop on a rendered frame to write a note there."));
     return;
   }
   if (!frameRect()) {
-    toast("Wait for the picture to load, then press N again.");
+    toast(i18n.t("Wait for the picture to load, then press N again."));
     return;
   }
   let range = null;
@@ -16798,7 +16795,7 @@ async function saveNote() {
   if (!writing) return;
   const text = $("noteText").value.trim();
   if (!text) {
-    $("noteHint").textContent = "Write what should change here, then press Enter.";
+    $("noteHint").textContent = i18n.t("Write what should change here, then press Enter.");
     $("noteText").focus();
     return;
   }
@@ -16813,7 +16810,7 @@ async function saveNote() {
   renderInspector();
   renderBin();
   drawNotes();
-  toast("Note saved. Agents see it in the summary and with h3.py notes.");
+  toast(i18n.t("Note saved. Agents see it in the summary and with h3.py notes."));
   const folder = state.folder;
   try {
     const blob = await still;
@@ -16866,7 +16863,7 @@ function removeNote(note) {
   renderInspector();
   renderBin();
   drawNotes();
-  toast("Deleted the note.", false, undoAction);
+  toast(i18n.t("Deleted the note."), false, undoAction);
 }
 
 function showNoteInList(id) {
@@ -16888,7 +16885,7 @@ function notesSection() {
     row.dataset.note = note.id;
     const jump = document.createElement("button");
     jump.className = "note-jump";
-    jump.title = "Go to this frame";
+    jump.title = i18n.t("Go to this frame");
     const where = document.createElement("span");
     where.className = "note-where";
     const older = activeTake(clip)?.id !== note.take;
@@ -16913,7 +16910,7 @@ function notesSection() {
   });
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = "Stop on a frame and press N to write a note. Agents read them with h3.py notes, each with a picture of its frame.";
+  hint.textContent = i18n.t("Stop on a frame and press N to write a note. Agents read them with h3.py notes, each with a picture of its frame.");
   return disclosure("Notes", true, open.length ? open.length + " open" : "", [...rows, hint], "note");
 }
 
@@ -17197,7 +17194,7 @@ const spritesRoom = installSprites({
     save();
     void flush();
     renderCast();
-    toast("Added " + asset.file + (view ? " (" + view + ")" : "") + " to " + person.name + ".");
+    toast(i18n.t("Added {file}{view} to {name}.", { file: asset.file, view: view ? " (" + view + ")" : "", name: person.name }));
   },
   async queueProp(payload) {
     const folder = state.folder;

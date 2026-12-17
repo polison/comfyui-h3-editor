@@ -168,7 +168,7 @@ test("placing an older take keeps its render, prompt and style markers independe
     sceneEnd: () => Math.max(0, ...project.timeline.map(end)),
     sorted: () => [...project.timeline].sort((a, b) => a.start - b.start),
     uid: (prefix) => prefix + ++next, checkpoint: () => checkpoints++, save: () => saves++,
-    selectClip() {}, seek() {}, toast() {}, undoAction: {},
+    selectClip() {}, seek() {}, toast() {}, undoAction: {}, i18n: { t: (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s },
   });
   vm.runInContext(source.match(/^const SAVED_FIELDS.*$/m)[0], c);
   functions(c, ["activeTake", "plannedFrames", "placeOnTimeline", "settle", "linkedRange", "placeTakeAsClip", "restoreTakeFields"]);
@@ -226,7 +226,7 @@ function playback() {
   const elements = new Map();
   const frames = new Map();
   let next = 0;
-  const c = vm.createContext({ FPS: 24, Math, performance: { now: () => 0 },
+  const c = vm.createContext({ FPS: 24, Math, i18n: { t: (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s }, performance: { now: () => 0 },
     state: { playing: false, loop: false, playhead: 0, source: null, range: null, sourceRange: null,
       project: { timeline: [{ start: 0, in: 0, out: 48, clip: "a" }, { start: 48, in: 12, out: 60, clip: "b" }],
         sounds: [{ id: "music", start: 0, frames: 96, gain: 1, offset: 0, file: "music.wav" }] } },
@@ -461,6 +461,7 @@ test("partial draft finalization detects split parts, blocks finished halves, an
     postJson: async (path, body) => { calls.push({ path, body }); return { job: { id: "j1", clip: body.clip, part: body.part }, project: c.state.project }; },
     unsaved: () => false, adopt() {}, updateQueue() {}, renderAll() {}, selectClip() {},
     toast: (msg, bad) => toasts.push({ msg, bad: Boolean(bad) }),
+    i18n: { t: (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s },
   });
   functions(c, ["activeTake", "jobFor", "timecode", "boundedRange", "takeRangeStatus", "finishRange", "finishOff", "finishDraft", "renderClip"]);
   assert.equal(c.finishOff(clip, right), "");
