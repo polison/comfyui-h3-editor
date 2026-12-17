@@ -3700,10 +3700,10 @@ HOLD = 39
 HANDOVER = 9
 MERGE_FRAMES = 63
 CLIP_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "seed",
-               "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion", "lines")
+               "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion", "lines", "assets")
 TEXT_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "language")
 PROJECT_FIELDS = ("style", "format", "language", "profile", "loras", "patches", "hybrid", "realism", "checkpoints", "text_encoder", "text_projection", "text_conditioner",
-                  "vae", "audio_vae", "sizes")
+                  "vae", "audio_vae", "sizes", "assets")
 # The model files set_project names, and their keys in the project's models. A projection only
 # applies to a 4B or 8B text encoder; one that does not fit it gives way to one that does.
 PROJECT_MODEL_FIELDS = {**PROJECT_ENCODERS, "text_projection": "projection", "text_conditioner": "conditioner"}
@@ -3919,6 +3919,9 @@ def clean_clip_fields(fields):
     if "cast" in out:
         if not isinstance(out["cast"], list) or not all(isinstance(c, str) for c in out["cast"]):
             raise ValueError("cast is a list of cast ids")
+    if "assets" in out:
+        if not isinstance(out["assets"], list) or not all(isinstance(a, str) for a in out["assets"]):
+            raise ValueError("assets is a list of asset ids")
     for name in TEXT_FIELDS:
         if name in out and not isinstance(out[name], str):
             raise ValueError("%s must be text" % name)
@@ -4763,6 +4766,37 @@ def clean_loras(value, owner="a project"):
     return rows
 
 
+def clean_assets(value):
+    """A project's own library: rows of {id, kind, file, subfolder, cast?, tags?}. A file without
+    a subfolder sits in the project's own assets folder; a global one is recorded as it is."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("assets must be a list of {id, kind, file, subfolder, cast, tags}")
+    rows = []
+    for row in value:
+        if not isinstance(row, dict):
+            raise ValueError("each asset is an object with a file")
+        unknown = sorted(set(row) - {"id", "kind", "file", "subfolder", "cast", "tags"})
+        if unknown:
+            raise ValueError("unknown asset fields: %s. Allowed: id, kind, file, subfolder, cast, tags"
+                             % ", ".join(unknown))
+        asset = clean_asset(row, "an asset")
+        kind = str(row.get("kind") or "image")
+        if kind not in ("image", "audio", "video"):
+            raise ValueError("kind must be image, audio or video")
+        out = {"id": str(row.get("id") or "").strip() or new_id("a"), "kind": kind,
+               "file": asset["file"], "subfolder": asset["subfolder"]}
+        if row.get("cast"):
+            out["cast"] = str(row["cast"])
+        if row.get("tags") is not None:
+            if not isinstance(row["tags"], list) or not all(isinstance(tag, str) for tag in row["tags"]):
+                raise ValueError("tags is a list of text")
+            out["tags"] = [tag for tag in row["tags"] if tag.strip()]
+        rows.append(out)
+    return rows
+
+
 def clean_patches(value):
     """Model patches as an agent or the editor writes them.
 
@@ -4946,6 +4980,9 @@ def set_project(project, fields):
             continue
         if key == "patches":
             project["patches"] = clean_patches(value)
+            continue
+        if key == "assets":
+            project["assets"] = clean_assets(value)
             continue
         if key == "hybrid":
             cleaned = clean_hybrid(value)

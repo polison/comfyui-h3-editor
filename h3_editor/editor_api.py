@@ -33,6 +33,7 @@ from . import patches as patching
 from . import hybrid
 from . import project as store
 from . import roots
+from . import assets
 from .policy import editor_id, group_by_model
 
 PACK_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -126,6 +127,14 @@ def refused(message, status=400, **extra):
 
 
 def output_path(subfolder, filename):
+    """A file of the output tree, or of the global asset library. The library's files are recorded
+    under a virtual subfolder that resolves to the library's own directory (D10: one file layer)."""
+    if subfolder == assets.SUB:
+        base = os.path.realpath(assets.global_dir())
+        path = os.path.realpath(os.path.join(base, os.path.basename(filename)))
+        if not path.startswith(base + os.sep):
+            raise web.HTTPBadRequest(text="that file is outside the output folder")
+        return path
     base, rel = roots.resolve(subfolder)
     path = os.path.realpath(os.path.join(base, rel, os.path.basename(filename)))
     if not path.startswith(base + os.sep):
@@ -802,7 +811,8 @@ def catalog_files_folder():
 
 
 def project_assets_folder(folder):
-    return os.path.join(root(), folder, "assets"), "%s/%s/assets" % (store.ROOT, folder)
+    """A moved project's copies go to its own root, where its recorded subfolder resolves to."""
+    return os.path.join(roots.project_dir(folder), "assets"), "%s/%s/assets" % (store.ROOT, folder)
 
 
 def catalog_op(work, folder, op, names, catalog):
@@ -3850,6 +3860,60 @@ async def grab_sound(request):
     return web.json_response(asset)
 
 
+async def asset_list(request):
+    return web.json_response({"assets": assets.read_index()})
+
+
+async def asset_upload(request):
+    """Add a picture, a sound or a video to the global library, so any project can pick it up."""
+    form = await request.post()
+    part = form.get("file") or form.get("image")
+    if part is None or not hasattr(part, "file"):
+        return refused("choose a picture, a sound or a video to upload")
+    extension = os.path.splitext(part.filename or "")[1].lower()
+    if extension not in assets.EXTENSIONS:
+        return refused("use a PNG, JPEG or WebP picture, a WAV, MP3, FLAC, M4A or OGG sound, or a video")
+    tags = assets.clean_tags([t.strip() for t in (form.get("tags") or "").split(",")]) or None
+    row, target = assets.add(extension, tags)
+    with open(target, "wb") as f:
+        f.write(part.file.read())
+    rows = assets.read_index()
+    rows.append(row)
+    assets.write_index(rows)
+    return web.json_response(row)
+
+
+async def asset_remove(request):
+    """Take an asset out of the global library, with its file. A project keeps its own copies."""
+    body = await request.json()
+    rows = assets.read_index()
+    try:
+        rows, row = assets.remove(rows, body.get("id"))
+    except KeyError as error:
+        return refused(plain(error), 404)
+    assets.write_index(rows)
+    try:
+        os.remove(os.path.join(assets.global_dir(), row["file"]))
+    except OSError:
+        pass
+    return web.json_response({"assets": rows})
+
+
+async def asset_update(request):
+    """Change what the library says about one of its assets, for now its tags."""
+    body = await request.json()
+    rows = assets.read_index()
+    row = assets.find(rows, body.get("id"))
+    if "tags" in body:
+        tags = assets.clean_tags(body["tags"])
+        if tags:
+            row["tags"] = tags
+        else:
+            row.pop("tags", None)
+    assets.write_index(rows)
+    return web.json_response({"assets": rows})
+
+
 def source_path(where, subfolder, filename):
     """A file an agent already put in ComfyUI's input or output folder."""
     if where not in ("input", "output"):
@@ -4725,6 +4789,10 @@ ROUTES = (
     ("GET", "/h3take/api/cast-catalog", "cast_catalog"),
     ("POST", "/h3take/api/cast-catalog/remove", "remove_from_catalog"),
     ("POST", "/h3take/api/cast-catalog/spread", "spread_catalog"),
+    ("GET", "/h3take/api/assets", "asset_list"),
+    ("POST", "/h3take/api/assets", "asset_upload"),
+    ("POST", "/h3take/api/assets/remove", "asset_remove"),
+    ("POST", "/h3take/api/assets/update", "asset_update"),
     ("GET", "/h3take/api/refmods", "refmods_list"),
     ("GET", "/h3take/api/refmods/preview", "refmod_preview"),
     ("POST", "/h3take/api/hybrid/check", "check_hybrid"),

@@ -149,6 +149,9 @@ const itemEnd = (item) => item.start + itemLength(item);
 let movedRoots = {};
 const viewUrl = (file, subfolder) => {
   const rel = subfolder || "";
+  if (rel === "h3editor_assets") {
+    return "/h3take/api/file?subfolder=" + encodeURIComponent(rel) + "&filename=" + encodeURIComponent(file);
+  }
   const moved = rel.match(/^h3take_projects\/([^/]+)\//);
   if (moved && movedRoots[moved[1]]) {
     return "/h3take/api/file?subfolder=" + encodeURIComponent(rel) + "&filename=" + encodeURIComponent(file);
@@ -3162,6 +3165,14 @@ function openPerson(id) {
         strip.append(addTile);
       }
 
+      const libTile = document.createElement("button");
+      libTile.type = "button";
+      libTile.className = "cast-tile-add";
+      libTile.title = "Take a picture or a voice from the asset library";
+      libTile.append(icon("layers"), Object.assign(document.createElement("span"), { textContent: "From the library" }));
+      libTile.addEventListener("click", () => openAssets({ person }));
+      strip.append(libTile);
+
       const budgetHint = document.createElement("p");
       budgetHint.className = "hint cast-budget-hint";
       budgetHint.textContent = "Main picture leads every shot; up to 9 pictures are shared per shot. Drag tiles to reorder or drop image files anywhere here.";
@@ -3182,6 +3193,12 @@ function openPerson(id) {
       emptyAddBtn.disabled = Boolean(uploading);
       emptyAddBtn.addEventListener("click", triggerAddFiles);
       emptyDrop.append(emptyAddBtn);
+      const libBtn = document.createElement("button");
+      libBtn.type = "button";
+      libBtn.className = "quiet";
+      libBtn.textContent = "From the library";
+      libBtn.addEventListener("click", () => openAssets({ person }));
+      emptyDrop.append(libBtn);
       refSection.append(emptyDrop);
     }
 
@@ -4038,6 +4055,207 @@ function openCatalog() {
   }, false);
   $("panelDialog").classList.add("catalog");
   loadCatalog().then(() => $("panelDialog").open && drawPanelDialog());
+}
+
+/* The asset libraries: a global one every project can draw from, and this project's own. A global
+   asset is recorded under the virtual subfolder "h3editor_assets" and served by the file route;
+   the project's live beside its clips. A cast member can take a picture or a voice from the
+   library, and a floating asset can be attached to the selected clip. */
+
+const ASSET_KINDS = [["image", /\.(png|jpe?g|webp)$/i], ["audio", /\.(wav|mp3|flac|ogg|m4a|aac|opus)$/i],
+                     ["video", /\.(mp4|mov|webm|mkv|m4v|avi)$/i]];
+const kindOfFile = (name) => (ASSET_KINDS.find(([, re]) => re.test(String(name || ""))) || ["image"])[0];
+
+async function loadAssets() {
+  try {
+    state.assets = (await api("/assets")).assets || [];
+  } catch (_) {
+    // Kept as they were.
+  }
+}
+
+// The hidden file input feeds whichever scope the dialog was on when it opened.
+let assetScope = "global";
+$("assetFile").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  try {
+    const form = new FormData();
+    form.append("file", file);
+    if (assetScope === "project") {
+      const asset = await api("/project/" + state.folder + "/asset", { method: "POST", body: form });
+      state.project.assets = state.project.assets || [];
+      state.project.assets.push({ id: uid("a"), kind: kindOfFile(file.name), file: asset.file, subfolder: asset.subfolder });
+      save();
+      toast("Added to this project's assets.");
+    } else {
+      await api("/assets", { method: "POST", body: form });
+      await loadAssets();
+      toast("Added to the asset library.");
+    }
+  } catch (error) {
+    toast(error.message, true);
+  }
+  if ($("panelDialog")?.open) drawPanelDialog();
+});
+
+function openAssets(options = {}) {
+  const person = options.person || null;
+  let scope = "global";
+  let removing = null;
+  const livePerson = () => (state.project.cast || []).find((c) => c.id === person?.id) || null;
+  const current = () => (scope === "global" ? state.assets || [] : state.project.assets || []);
+  const applyPicked = (row) => {
+    const target = livePerson();
+    if (!target) return;
+    if (row.kind === "image") {
+      const { added } = appendCastPictures(target, [row]);
+      if (!added) {
+        toast(target.name + " has all " + CAST_PICTURES + " picture slots. Remove one first.", true);
+        return;
+      }
+      save();
+      $("panelDialog").close();
+      renderAll();
+      toast("Added the picture to " + target.name + ".", false, undoAction);
+    } else if (row.kind === "audio") {
+      setVoiceFile(target, { file: row.file, subfolder: row.subfolder });
+      $("panelDialog").close();
+      toast(target.name + " now speaks with the library's sound.", false, undoAction);
+    } else {
+      toast("A video is not a picture or a voice yet.", true);
+    }
+  };
+  openPanelDialog(person ? "Take from the library" : "Asset library", () => {
+    const tabs = document.createElement("div");
+    tabs.className = "asset-tabs";
+    for (const [val, label] of [["global", "Library"], ["project", "This project"]]) {
+      const tab = document.createElement("button");
+      tab.type = "button";
+      tab.className = (scope === val ? "primary" : "quiet") + " small";
+      tab.textContent = label;
+      tab.addEventListener("click", () => { scope = val; removing = null; drawPanelDialog(); });
+      tabs.append(tab);
+    }
+    if (!person) {
+      tabs.append(Object.assign(document.createElement("span"), { className: "spacer" }));
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "quiet small";
+      up.textContent = scope === "project" ? "Add to this project" : "Add to the library";
+      up.addEventListener("click", () => { assetScope = scope; $("assetFile").click(); });
+      tabs.append(up);
+    }
+    const parts = [tabs];
+    const list = current();
+    if (!list.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = person
+        ? "Nothing in this library yet. Add pictures and sounds to it from the Assets button."
+        : (scope === "project" ? "This project has no assets yet. Add one with the button above."
+                               : "The library is empty. Add a picture, a sound or a video with the button above; every project can draw from it.");
+      parts.push(empty);
+      return parts;
+    }
+    const clip = (state.project.clips || []).find((c) => c.id === state.clip) || null;
+    const grid = document.createElement("div");
+    grid.className = "catalog-grid";
+    for (const row of list) {
+      const card = document.createElement("div");
+      card.className = "catalog-card";
+      let picture;
+      if (row.kind === "image") {
+        picture = document.createElement("img");
+        picture.alt = "";
+        picture.src = assetUrl(row);
+      } else if (row.kind === "video") {
+        picture = document.createElement("span");
+        picture.className = "video-mark";
+        picture.textContent = "VIDEO";
+      } else {
+        picture = document.createElement("span");
+        picture.className = "voice-mark";
+      }
+      const text = document.createElement("div");
+      text.className = "catalog-text";
+      const name = document.createElement("b");
+      name.textContent = row.file;
+      const facts = document.createElement("span");
+      facts.className = "catalog-facts";
+      facts.textContent = row.kind + ((row.tags || []).length ? " · " + row.tags.join(", ") : "");
+      text.append(name, facts);
+      const tools = document.createElement("div");
+      tools.className = "catalog-tools";
+      if (person) {
+        if (row.kind !== "video") {
+          const use = document.createElement("button");
+          use.type = "button";
+          use.className = "primary small";
+          use.textContent = row.kind === "image" ? "Use as picture" : "Use as voice";
+          use.addEventListener("click", () => applyPicked(row));
+          tools.append(use);
+        }
+      } else {
+        if (clip) {
+          const on = (clip.assets || []).includes(row.id);
+          const attach = document.createElement("button");
+          attach.type = "button";
+          attach.className = (on ? "primary" : "quiet") + " small";
+          attach.textContent = on ? "Attached" : "Attach to clip";
+          attach.title = "A floating asset rides along with the selected clip";
+          attach.addEventListener("click", () => {
+            checkpoint();
+            clip.assets = on ? clip.assets.filter((id) => id !== row.id) : [...(clip.assets || []), row.id];
+            save();
+            drawPanelDialog();
+          });
+          tools.append(attach);
+        }
+        const remove = document.createElement("button");
+        if (removing === row.id) {
+          remove.className = "primary danger small";
+          remove.textContent = "Remove for good";
+        } else {
+          remove.className = "icon delete";
+          remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.8 11.6a1.6 1.6 0 0 0 1.6 1.4h6.2a1.6 1.6 0 0 0 1.6-1.4L17.5 7"/><path d="M10.2 10.8v5.6M13.8 10.8v5.6"/></svg>';
+          remove.setAttribute("aria-label", "Remove this asset");
+          remove.title = scope === "global" ? "Remove from the library. Projects keep their own copies" : "Remove from this project";
+        }
+        remove.addEventListener("click", async () => {
+          if (removing !== row.id) {
+            removing = row.id;
+            drawPanelDialog();
+            return;
+          }
+          removing = null;
+          try {
+            if (scope === "global") {
+              state.assets = (await postJson("/assets/remove", { id: row.id })).assets || [];
+              toast("Removed from the library. Projects keep their own copies.");
+            } else {
+              checkpoint();
+              state.project.assets = (state.project.assets || []).filter((r) => r.id !== row.id);
+              if (clip) clip.assets = (clip.assets || []).filter((id) => id !== row.id);
+              save();
+              toast("Removed from this project.");
+            }
+          } catch (error) {
+            toast(error.message, true);
+          }
+          drawPanelDialog();
+        });
+        tools.append(remove);
+      }
+      card.append(picture, text, tools);
+      grid.append(card);
+    }
+    parts.push(grid);
+    return parts;
+  }, false);
+  $("panelDialog").classList.add("catalog");
+  loadAssets().then(() => $("panelDialog").open && drawPanelDialog());
 }
 
 // A dialog for settings too roomy for the panel: a cast member, a clip's LoRAs. It is drawn again
@@ -15463,6 +15681,7 @@ $("addFromCatalog").addEventListener("click", () => {
   $("castMenu").hidePopover?.();
   openCatalog();
 });
+$("assetsLibrary").addEventListener("click", () => openAssets());
 $("addRefmod").addEventListener("click", () => {
   $("castMenu").hidePopover?.();
   openRefmodPicker();

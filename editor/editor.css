@@ -982,6 +982,10 @@ dialog.keys.cast-lightbox[open] { display: flex; flex-direction: column; }
 
 /* The cast catalog: one row per cast member, with what it holds and what to do with it. */
 .panel-dialog.catalog { width: min(720px, calc(100vw - 32px)); }
+.asset-tabs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.asset-tabs .spacer { flex: 1; }
+.video-mark { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; border-radius: 4px;
+  background: var(--raised); color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
 .catalog-grid { display: grid; gap: 8px; }
 .catalog-card { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
 .catalog-card img, .catalog-card .mod-mark, .catalog-card .voice-mark, .catalog-card .thumb-refmod { width: 64px; height: 64px; object-fit: cover; border-radius: 4px; }
