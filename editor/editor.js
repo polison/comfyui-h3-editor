@@ -8770,7 +8770,7 @@ function drawMotionReport(panel, report) {
   const totalBytes = (report.caches || []).reduce((acc, c) => acc + (c.size_bytes || 0), 0);
   cacheCount.textContent = (report.caches || []).length
     ? report.caches.length + " · " + formatMotionBytes(totalBytes)
-    : "Empty";
+    : i18n.t("Empty");
   cacheSummary.append(cacheCount);
   cacheDetails.append(cacheSummary);
 
@@ -10511,10 +10511,10 @@ function renderTimeline() {
         const grade = document.createElement("div");
         const final = status === "final";
         grade.className = "grade " + (final ? "final" : "draft");
-        grade.textContent = final ? "Final" : status === "partial" ? "Partial" : "Draft";
-        grade.title = final ? "A final render"
+        grade.textContent = i18n.t(final ? "Final" : status === "partial" ? "Partial" : "Draft");
+        grade.title = i18n.t(final ? "A final render"
           : status === "partial" ? "Part of this clip is final and part is still a draft"
-          : "A draft. Finish this part or render a final when the shot is right.";
+          : "A draft. Finish this part or render a final when the shot is right.");
         block.append(grade);
       }
     }
@@ -10883,14 +10883,14 @@ function renderChecks() {
   chip.hidden = false;
   chip.className = "checks-chip" + (bad ? " bad" : warn ? " warn" : found.length || !checked() ? "" : " clear");
   const parts = [];
-  if (bad) parts.push(bad + " to fix");
-  if (warn) parts.push(warn + " to check");
-  chip.textContent = parts.length ? parts.join(", ") + (checked() ? "" : ", checking") : checked() ? "Checks clear" : "Checking";
-  chip.title = found.length ? "What the checks found in this cut" : "Cuts, their sound and movement, bridges, soft clips, drift and takes that stop moving are checked as clips render";
-  $("checksSummary").textContent = found.length ? found.length + " found" : "";
+  if (bad) parts.push(i18n.t("{n} to fix", { n: bad }));
+  if (warn) parts.push(i18n.t("{n} to check", { n: warn }));
+  chip.textContent = parts.length ? parts.join(", ") + (checked() ? "" : i18n.t(", checking")) : checked() ? i18n.t("Checks clear") : i18n.t("Checking");
+  chip.title = i18n.t(found.length ? "What the checks found in this cut" : "Cuts, their sound and movement, bridges, soft clips, drift and takes that stop moving are checked as clips render");
+  $("checksSummary").textContent = found.length ? i18n.t("{n} found", { n: found.length }) : "";
   if (!$("checksPanel").matches(":popover-open")) return;
   $("checksList").replaceChildren(...(found.length ? found.map(checkRow) : [Object.assign(document.createElement("p"), {
-    className: "checks-empty", textContent: checked() ? "Nothing to look at. Every rendered cut scores well and no take stops, drifts or goes soft." : "The cut is still being measured." })]));
+    className: "checks-empty", textContent: i18n.t(checked() ? "Nothing to look at. Every rendered cut scores well and no take stops, drifts or goes soft." : "The cut is still being measured.") })]));
 }
 
 function driftReasons(drift) {
@@ -13546,22 +13546,22 @@ function itemActions(item) {
   const holdable = rendered && itemLength(item) >= HOLD;
   const inside = state.playhead > item.start && state.playhead < itemEnd(item);
   const generate = [
-    act("Extend forward", () => addLinked("extend_after"), { off: holdable ? "" : "Needs a rendered clip with " + HOLD + " frames" }),
-    act("Extend back", () => addLinked("extend_before"), { off: holdable ? "" : "Needs a rendered clip with " + HOLD + " frames" }),
-    act("Bridge to next", () => addLinked("bridge"), { off: bridgeable(item, next) ? "" : "Needs a rendered clip after it" }),
-    act("Bridge into its movement", () => addLinked("bridge", "hold"), { off: bridgeable(item, next, "hold") ? "" : "Needs a longer rendered clip after it" }),
-    act("Merge with next", mergeWithNext, { off: next && activeTake(clipOf(next.clip)) && next.start === itemEnd(item) ? "" : "Needs a rendered clip right after it" }),
+    act("Extend forward", () => addLinked("extend_after"), { off: holdable ? "" : i18n.t("Needs a rendered clip with {n} frames", { n: HOLD }) }),
+    act("Extend back", () => addLinked("extend_before"), { off: holdable ? "" : i18n.t("Needs a rendered clip with {n} frames", { n: HOLD }) }),
+    act("Bridge to next", () => addLinked("bridge"), { off: bridgeable(item, next) ? "" : i18n.t("Needs a rendered clip after it") }),
+    act("Bridge into its movement", () => addLinked("bridge", "hold"), { off: bridgeable(item, next, "hold") ? "" : i18n.t("Needs a longer rendered clip after it") }),
+    act("Merge with next", mergeWithNext, { off: next && activeTake(clipOf(next.clip)) && next.start === itemEnd(item) ? "" : i18n.t("Needs a rendered clip right after it") }),
   ];
   const shown = activeTake(clip);
   const finishSpan = finishRange(clip, shown, item);
   const finishLabel = finishSpan?.partial ? "Finish this part" : "Finish this draft";
-  const finishRow = act(finishLabel, () => finishDraft(clip, item), { off: busy ? clip.name + " is rendering" : finishOff(clip, item) });
+  const finishRow = act(finishLabel, () => finishDraft(clip, item), { off: busy ? i18n.t("{name} is rendering", { name: clip.name }) : finishOff(clip, item) });
   const footageFinish = clip.kind === "footage" && shown && (shown.quality === "draft" || shown.final_ranges?.length)
     ? [finishRow] : [];
   const render = clip.kind === "footage" ? [] : [
-    act("Render draft", () => renderClip(clip, "draft"), { off: busy ? clip.name + " is rendering" : "" }),
+    act("Render draft", () => renderClip(clip, "draft"), { off: busy ? i18n.t("{name} is rendering", { name: clip.name }) : "" }),
     finishRow,
-    act("Render final", () => renderClip(clip, "final"), { off: busy ? clip.name + " is rendering" : "" }),
+    act("Render final", () => renderClip(clip, "final"), { off: busy ? i18n.t("{name} is rendering", { name: clip.name }) : "" }),
     "-",
     act(String(clip.action || "").trim() ? "Rewrite with a language model" : "Write with a language model", () => openRewrite(clip)),
     "-",
@@ -13583,13 +13583,13 @@ function itemActions(item) {
 function clipActions(clip) {
   const busy = Boolean(jobFor(clip.id));
   const shown = activeTake(clip);
-  const finishRow = act("Finish this draft", () => finishDraft(clip, null), { off: busy ? clip.name + " is rendering" : finishOff(clip, null) });
+  const finishRow = act("Finish this draft", () => finishDraft(clip, null), { off: busy ? i18n.t("{name} is rendering", { name: clip.name }) : finishOff(clip, null) });
   const footageFinish = clip.kind === "footage" && shown && (shown.quality === "draft" || shown.final_ranges?.length)
     ? [finishRow] : [];
   const render = clip.kind === "footage" ? [] : [
-    act("Render draft", () => renderClip(clip, "draft"), { off: busy ? clip.name + " is rendering" : "" }),
+    act("Render draft", () => renderClip(clip, "draft"), { off: busy ? i18n.t("{name} is rendering", { name: clip.name }) : "" }),
     finishRow,
-    act("Render final", () => renderClip(clip, "final"), { off: busy ? clip.name + " is rendering" : "" }),
+    act("Render final", () => renderClip(clip, "final"), { off: busy ? i18n.t("{name} is rendering", { name: clip.name }) : "" }),
     "-",
     act(String(clip.action || "").trim() ? "Rewrite with a language model" : "Write with a language model", () => openRewrite(clip)),
     "-",
@@ -14973,17 +14973,17 @@ function runningTime(frames) {
 function sinceChange(when) {
   if (!when) return "";
   const gone = Math.max(0, Date.now() / 1000 - when);
-  if (gone < 90) return "just now";
-  if (gone < 3600) return Math.round(gone / 60) + " min ago";
-  if (gone < 86400) return Math.round(gone / 3600) + " h ago";
-  if (gone < 86400 * 2) return "yesterday";
-  if (gone < 86400 * 14) return Math.floor(gone / 86400) + " days ago";
+  if (gone < 90) return i18n.t("just now");
+  if (gone < 3600) return i18n.t("{n} min ago", { n: Math.round(gone / 60) });
+  if (gone < 86400) return i18n.t("{n} h ago", { n: Math.round(gone / 3600) });
+  if (gone < 86400 * 2) return i18n.t("yesterday");
+  if (gone < 86400 * 14) return i18n.t("{n} days ago", { n: Math.floor(gone / 86400) });
   return new Date(when * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", ...(gone > 86400 * 300 ? { year: "numeric" } : {}) });
 }
 
 function projectFacts(card) {
   const facts = [card.format || "16:9"];
-  if (card.clips) facts.push(card.clips + (card.clips === 1 ? " clip" : " clips"), runningTime(card.frames || 0));
+  if (card.clips) facts.push(i18n.t(card.clips === 1 ? "{n} clip" : "{n} clips", { n: card.clips }), runningTime(card.frames || 0));
   else facts.push("No clips yet");
   return facts;
 }
@@ -15049,7 +15049,7 @@ function fillProjects(keep = null) {
   const rows = projectPick.shown.map(projectRow);
   $("projectRows").replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement("p"), { className: "project-none",
     textContent: i18n.t("No project has that in its name.") })]));
-  $("projectCount").textContent = typed ? projectPick.shown.length + " of " + all.length : all.length + (all.length === 1 ? " project" : " projects");
+  $("projectCount").textContent = typed ? i18n.t("{shown} of {total}", { shown: projectPick.shown.length, total: all.length }) : i18n.t(all.length === 1 ? "{n} project" : "{n} projects", { n: all.length });
   projectPick.drawn = projectsRead();
   const marked = projectPick.shown.indexOf(keep || (typed ? null : state.folder));
   markProject(Math.max(0, marked), !keep);
@@ -16160,6 +16160,7 @@ function setUiLanguage(language) {
   $("readLang").textContent = readLangLabel();
   i18n.applyStatic();
   renderAll();
+  if (state.tab === "motion") renderMotionTab($("inspBody"), clipOf(state.clip), true);
   if (panelDialog) drawPanelDialog();
 }
 $("uiLangEn").addEventListener("click", () => setUiLanguage("en"));

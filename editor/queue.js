@@ -1,15 +1,17 @@
 // Managed Render Queue UI for H3 Editor (works in full-screen across Video, Sprites, Props and ComfyUI jobs).
 
+import * as i18n from "./i18n.js";
+
 const $ = (id) => document.getElementById(id);
 
 export function relativeTime(atSeconds, nowSeconds = Date.now() / 1000) {
   if (!atSeconds) return "";
   const delta = Math.max(0, Math.round(nowSeconds - atSeconds));
-  if (delta < 10) return "just now";
-  if (delta < 60) return delta + "s ago";
-  if (delta < 3600) return Math.floor(delta / 60) + "m ago";
-  if (delta < 86400) return Math.floor(delta / 3600) + "h ago";
-  return Math.floor(delta / 86400) + "d ago";
+  if (delta < 10) return i18n.t("just now");
+  if (delta < 60) return i18n.t("{n}s ago", { n: delta });
+  if (delta < 3600) return i18n.t("{n}m ago", { n: Math.floor(delta / 60) });
+  if (delta < 86400) return i18n.t("{n}h ago", { n: Math.floor(delta / 3600) });
+  return i18n.t("{n}d ago", { n: Math.floor(delta / 86400) });
 }
 
 export function formatJobMeta(job, currentFolder = null) {
@@ -118,8 +120,8 @@ export function summarizeQueue(merged) {
       pendingCount: 0,
       failedCount,
       activeProgress: 0,
-      label: failedCount ? "Queue · " + failedCount + " failed" : "Queue",
-      summary: "Idle",
+      label: i18n.t(failedCount ? "Queue · {n} failed" : "Queue", { n: failedCount }),
+      summary: i18n.t("Idle"),
     };
   }
 
@@ -128,14 +130,14 @@ export function summarizeQueue(merged) {
     const pct = Math.round(activeProgress * 100);
     parts.push(merged.running[0].name + (pct > 0 ? " · " + pct + "%" : ""));
   } else if (pendingCount) {
-    parts.push(merged.pending[0].name + " · queued");
+    parts.push(i18n.t("{name} · queued", { name: merged.pending[0].name }));
   }
   const extra = total - 1;
-  if (extra > 0) parts.push("+" + extra + " queued");
+  if (extra > 0) parts.push(i18n.t("+{n} queued", { n: extra }));
 
   const sumParts = [];
-  if (runningCount) sumParts.push(runningCount + " running");
-  if (pendingCount) sumParts.push(pendingCount + " waiting");
+  if (runningCount) sumParts.push(i18n.t("{n} running", { n: runningCount }));
+  if (pendingCount) sumParts.push(i18n.t("{n} waiting", { n: pendingCount }));
   return {
     busy: true,
     runningCount,
@@ -249,7 +251,7 @@ export function installQueue(editor) {
       const openBtn = document.createElement("button");
       openBtn.type = "button";
       openBtn.className = "quiet";
-      openBtn.textContent = "Open";
+      openBtn.textContent = i18n.t("Open");
       openBtn.onclick = () => {
         panel.hidePopover();
         editor.openJobClip(item.clip);
@@ -262,14 +264,14 @@ export function installQueue(editor) {
       stopBtn.type = "button";
       stopBtn.className = "quiet danger";
       stopBtn.disabled = busyCancel;
-      stopBtn.textContent = item.state === "running" ? "Stop" : "Remove";
+      stopBtn.textContent = i18n.t(item.state === "running" ? "Stop" : "Remove");
       stopBtn.title = item.state === "running" ? "Interrupt this active render" : "Remove from queue";
       stopBtn.onclick = () => cancel({ id: item.id }, item.state === "running" ? "Render stopped." : "Removed from queue.");
       actions.append(stopBtn);
     } else {
       const badge = document.createElement("span");
       badge.className = "queue-state-pill " + item.state;
-      badge.textContent = item.state === "done" ? "Done" : item.state === "failed" ? "Failed" : "Stopped";
+      badge.textContent = i18n.t(item.state === "done" ? "Done" : item.state === "failed" ? "Failed" : "Stopped");
       actions.append(badge);
     }
 
@@ -282,7 +284,7 @@ export function installQueue(editor) {
       const pct = Math.round((item.progress || 0) * 100);
       const stepText = item.max ? ` · step ${item.step}/${item.max} (${pct}%)` : pct > 0 ? ` · ${pct}%` : "";
       const stageSpan = document.createElement("span");
-      stageSpan.textContent = (item.stage || "Running") + stepText;
+      stageSpan.textContent = (item.stage || i18n.t("Running")) + stepText;
       sub.append(stageSpan);
       row.append(sub);
 
@@ -331,7 +333,7 @@ export function installQueue(editor) {
     if (!merged.running.length && !merged.pending.length) {
       const empty = document.createElement("p");
       empty.className = "queue-empty";
-      empty.textContent = "No active renders. Drafts, finals, sprites, and 4 MP props queued from H3 Editor appear here.";
+      empty.textContent = i18n.t("No active renders. Drafts, finals, sprites, and 4 MP props queued from H3 Editor appear here.");
       activeList.append(empty);
     } else {
       for (const item of merged.running) activeList.append(renderItem(item, false));
