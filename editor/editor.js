@@ -852,7 +852,9 @@ function voiceFile(person) {
 }
 function voiceTimbre(person) {
   const v = person && person.voice;
-  return v && v.file && typeof v.file === "object" ? String(v.description || "") : "";
+  if (!v || typeof v !== "object") return "";
+  // A card is {file, description}; a bare asset in the old shape carries no written timbre.
+  return typeof v.file === "object" || "description" in v ? String(v.description || "") : "";
 }
 function setVoiceFile(person, file) {
   checkpoint();
@@ -1273,6 +1275,135 @@ function castPicker(clip) {
   hint.className = "hint";
   hint.textContent = "Write @" + pictured[0].name + " in What happens to place them in the shot.";
   return [title, picks, hint];
+}
+
+// Spoken lines of one clip: several speakers, each with their own language, delivery and voice.
+const LINE_LANGUAGES = ["", "English", "Chinese", "Japanese", "Korean", "Spanish", "Portuguese", "French", "German"];
+const MAX_CLIP_LINES = 8;
+
+function splitClipLines(clip) {
+  checkpoint();
+  clip.lines = [{ id: uid("l"), speaker: String(clip.speaker || ""), language: "", delivery: "", dialogue: String(clip.dialogue || "") }];
+  delete clip.speaker;
+  delete clip.dialogue;
+  save();
+  renderInspector();
+}
+
+function joinClipLines(clip) {
+  checkpoint();
+  const first = clip.lines[0] || {};
+  clip.speaker = String(first.speaker || "");
+  clip.dialogue = String(first.dialogue || "");
+  delete clip.lines;
+  save();
+  renderInspector();
+}
+
+function lineSpeakerList() {
+  const list = document.createElement("datalist");
+  list.id = "line-speakers";
+  for (const person of state.project.cast || []) {
+    if (!person.name) continue;
+    const option = document.createElement("option");
+    option.value = "@" + person.name;
+    list.append(option);
+  }
+  return list;
+}
+
+function clipLineRow(clip, line, index) {
+  const row = document.createElement("div");
+  row.className = "line-row";
+
+  const head = document.createElement("div");
+  head.className = "line-head";
+  const sid = document.createElement("span");
+  sid.className = "line-sid";
+  sid.textContent = "S" + (index + 1);
+  head.append(sid);
+
+  const speakerWrap = document.createElement("label");
+  speakerWrap.className = "field";
+  const speakerTitle = document.createElement("span");
+  speakerTitle.textContent = "Who speaks";
+  const speaker = document.createElement("input");
+  speaker.type = "text";
+  speaker.placeholder = "@" + ((state.project.cast || [])[0] || {}).name + " or free text";
+  speaker.value = line.speaker || "";
+  speaker.setAttribute("list", "line-speakers");
+  speaker.addEventListener("focus", () => checkpoint(), { once: true });
+  speaker.addEventListener("input", () => { line.speaker = speaker.value; save(); });
+  speakerWrap.append(speakerTitle, speaker);
+
+  const langWrap = document.createElement("label");
+  langWrap.className = "field";
+  const langTitle = document.createElement("span");
+  langTitle.textContent = "Language";
+  const lang = document.createElement("select");
+  for (const name of LINE_LANGUAGES) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name || "— inherit —";
+    if (String(line.language || "") === name) option.selected = true;
+    lang.append(option);
+  }
+  lang.addEventListener("change", () => {
+    checkpoint();
+    if (lang.value) line.language = lang.value;
+    else delete line.language;
+    save();
+  });
+  langWrap.append(langTitle, lang);
+
+  const drop = document.createElement("button");
+  drop.className = "quiet line-drop";
+  drop.textContent = "×";
+  drop.title = "Remove this line";
+  drop.addEventListener("click", () => {
+    checkpoint();
+    clip.lines = clip.lines.filter((other) => other !== line);
+    if (!clip.lines.length) delete clip.lines;
+    save();
+    renderInspector();
+  });
+  head.append(speakerWrap, langWrap, drop);
+  row.append(head);
+
+  row.append(field("Delivery", line.delivery || "", (v) => { line.delivery = v; save(); },
+    { placeholder: "shyly, almost a whisper" }));
+  row.append(field("Says", line.dialogue || "", (v) => { line.dialogue = v; save(); },
+    { area: true, placeholder: "The words this line speaks. Not translated." }));
+  return row;
+}
+
+function linesSection(clip) {
+  const box = document.createElement("div");
+  box.className = "lines";
+  box.append(lineSpeakerList());
+  clip.lines.forEach((line, index) => box.append(clipLineRow(clip, line, index)));
+  const ways = document.createElement("div");
+  ways.className = "ways";
+  const add = document.createElement("button");
+  add.className = "quiet";
+  add.textContent = "+ Add a line";
+  add.disabled = clip.lines.length >= MAX_CLIP_LINES;
+  add.title = add.disabled ? "A clip speaks at most " + MAX_CLIP_LINES + " lines."
+    : "Another voice takes line S" + (clip.lines.length + 1) + ".";
+  add.addEventListener("click", () => {
+    checkpoint();
+    clip.lines.push({ id: uid("l"), speaker: "", language: "", delivery: "", dialogue: "" });
+    save();
+    renderInspector();
+  });
+  const back = document.createElement("button");
+  back.className = "quiet";
+  back.textContent = "Back to one speaker";
+  back.title = "The first line becomes Who speaks and What they say; the rest are dropped.";
+  back.addEventListener("click", () => joinClipLines(clip));
+  ways.append(add, back);
+  box.append(ways);
+  return box;
 }
 
 function renderCast() {
@@ -3136,7 +3267,8 @@ function openPerson(id) {
             translate: true,
             placeholder: "Describe enduring visual traits (age, face, hair, clothing, key details).",
           })
-        : field("How they sound", person.description, (v) => (person.description = v), {
+        // A voice-only member's description is who they are; their timbre lives in the Voice section.
+        : field("Who they are", person.description, (v) => (person.description = v), {
             area: true,
             translate: true,
             placeholder: "A warm, calm female narrator",
@@ -6589,19 +6721,39 @@ function drawInspector() {
     if (!placed && clip.style_markers?.length) parts.push(styleMarkersSection(clip));
   }
 
-  const voiced = ["speaker", "dialogue", "sound", "music"].filter((k) => String(clip[k] || "").trim()).length;
-  const speakerField = field("Who speaks", clip.speaker, (v) => (clip.speaker = v), {
-    translate: true,
-    placeholder: (state.project.cast || []).some((p) => p.voice) ? "@" + state.project.cast.find((p) => p.voice).name + " uses their voice" : "The old keeper, low and gravelly",
-  });
-  speakerField.querySelector("input").dataset.castMention = "voice";
-  if (state.tab === "shot") parts.push(disclosure("Dialogue and sound", voiced > 0, voiced ? voiced + " set" : "", [
-    speakerField,
-    field("What they say", clip.dialogue, (v) => (clip.dialogue = v), { area: true }),
+  const lines = clip.lines;
+  const spoke = Array.isArray(lines)
+    ? (lines.some((row) => String(row.dialogue || "").trim()) ? 1 : 0)
+    : (String(clip.speaker || "").trim() || String(clip.dialogue || "").trim() ? 1 : 0);
+  const voiced = spoke + ["sound", "music"].filter((k) => String(clip[k] || "").trim()).length;
+  const speech = [];
+  if (Array.isArray(lines) && lines.length) {
+    speech.push(linesSection(clip));
+  } else {
+    const speakerField = field("Who speaks", clip.speaker, (v) => (clip.speaker = v), {
+      translate: true,
+      placeholder: (state.project.cast || []).some((p) => p.voice) ? "@" + state.project.cast.find((p) => p.voice).name + " uses their voice" : "The old keeper, low and gravelly",
+    });
+    speakerField.querySelector("input").dataset.castMention = "voice";
+    const split = document.createElement("button");
+    split.className = "quiet";
+    split.textContent = "Split into lines";
+    split.title = "Several speakers in this clip, each with their own language, delivery and voice.";
+    split.addEventListener("click", () => splitClipLines(clip));
+    speech.push(speakerField);
+    speech.push(field("What they say", clip.dialogue, (v) => (clip.dialogue = v), { area: true }));
+    speech.push(split);
+  }
+  // With lines, every row carries its own language, so the clip's own Language field would only repeat it.
+  const clipLanguage = Array.isArray(lines) && lines.length ? [] : [
     field("Language", clip.language || "", (v) => {
       if (v.trim()) clip.language = v.trim();
       else delete clip.language;
     }, { placeholder: state.project.language || "English" }),
+  ];
+  if (state.tab === "shot") parts.push(disclosure("Dialogue and sound", voiced > 0, voiced ? voiced + " set" : "", [
+    ...speech,
+    ...clipLanguage,
     field("Sound", clip.sound, (v) => (clip.sound = v), { area: true, translate: true, placeholder: "Rain on glass, distant thunder" }),
     field("Music", clip.music, (v) => (clip.music = v), { translate: true, placeholder: "None" }),
   ], "speech"));
@@ -6829,7 +6981,7 @@ function faceDetailControls(clip) {
   return row;
 }
 
-const SAVED_FIELDS = ["action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "track", "style_markers", "mid_guides", "sprite", "motion"];
+const SAVED_FIELDS = ["action", "camera", "speaker", "dialogue", "lines", "sound", "music", "seconds", "cast", "track", "style_markers", "mid_guides", "sprite", "motion"];
 
 function restoreTakeFields(clip, saved) {
   for (const name of SAVED_FIELDS) {

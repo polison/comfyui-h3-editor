@@ -1784,3 +1784,12 @@ input[type="range"]:active::-webkit-slider-thumb { background: var(--tungsten); 
 .viewer-zoom #viewerFullscreen[aria-pressed="true"] { color: var(--tungsten); }
 #viewer:fullscreen { background: var(--room); display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 #viewer:fullscreen .screen { margin: 0; border: 0; border-radius: 0; }
+
+/* Spoken lines of one clip: S1..Sn rows, each with speaker, language, delivery and words. */
+.lines { display: block; }
+.line-row { margin-bottom: 14px; padding: 10px 12px 2px; border: 1px solid var(--line); border-radius: var(--radius); }
+.line-head { display: grid; grid-template-columns: auto minmax(0, 1fr) 170px auto; gap: 10px; align-items: end; }
+.line-sid { align-self: center; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.line-row .field { margin-bottom: 10px; }
+.line-drop { align-self: end; }
+.lines .ways { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
