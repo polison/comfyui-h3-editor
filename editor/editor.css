@@ -1793,3 +1793,8 @@ input[type="range"]:active::-webkit-slider-thumb { background: var(--tungsten); 
 .line-row .field { margin-bottom: 10px; }
 .line-drop { align-self: end; }
 .lines .ways { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+/* A project's render folder: the path it was moved to, and the button that moves it. */
+.render-root { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+.render-root input { flex: 1; min-width: 0; padding: 5px 9px; background: var(--room); border: 1px solid var(--line); border-radius: var(--radius); font: inherit; color: inherit; }
+.render-root input::placeholder { color: var(--muted); }

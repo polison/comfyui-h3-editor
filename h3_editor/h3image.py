@@ -248,7 +248,7 @@ def prop_graph(prompt, width=2048, height=2048, seed=0, filename_prefix="props/p
         graph["21"] = {"class_type": "RemoveBackground", "inputs": {"bg_removal_model": ["20", 0], "image": ["16", 0]}}
         graph["22"] = {"class_type": "H3DefringeMatte", "inputs": {"images": ["16", 0], "mask": ["21", 0]}}
         out_image = ["22", 0]
-    graph["25"] = {"class_type": "SaveImage", "inputs": {"images": out_image, "filename_prefix": filename_prefix}}
+    graph["25"] = {"class_type": "H3SaveImage", "inputs": {"images": out_image, "filename_prefix": filename_prefix}}
     return graph
 
 

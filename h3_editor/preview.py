@@ -27,6 +27,7 @@ from comfy_api.latest import io
 from server import PromptServer
 
 from . import media
+from . import roots
 from .twins import with_twins
 
 FPS = 24
@@ -39,9 +40,9 @@ _tae = {}
 
 
 def preview_folder(subfolder):
-    """The preview folder, which must sit inside the output folder."""
-    base = os.path.realpath(folder_paths.get_output_directory())
-    folder = os.path.realpath(os.path.join(base, subfolder))
+    """The preview folder, which must sit inside the output folder or a moved project's root."""
+    base, rel = roots.resolve(subfolder)
+    folder = os.path.realpath(os.path.join(base, rel))
     if not folder.startswith(base + os.sep):
         raise ValueError("the preview folder must be inside the output folder")
     return folder

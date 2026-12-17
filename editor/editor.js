@@ -77,6 +77,7 @@ import { curveLevel, soundEnvelope, resumeSoundMixer, setMediaLevel, setSoundLev
 
 const state = {
   folder: null,
+  roots: {},
   project: null,
   clip: null,
   item: null,
@@ -143,7 +144,17 @@ const here = () => (viewing() ? state.sourceFrame : state.playhead);
 const viewEnd = () => (viewing() ? sourceEnd() : sceneEnd());
 const itemLength = (item) => Math.max(1, Math.round((item.out - item.in) / (item.speed || 1)));
 const itemEnd = (item) => item.start + itemLength(item);
-const viewUrl = (file, subfolder) => "/view?type=output&filename=" + encodeURIComponent(file) + "&subfolder=" + encodeURIComponent(subfolder || "");
+// Projects whose files moved to a render root of their own are read through the server's
+// file route, because /view only knows the output folder. movedRoots mirrors the registry.
+let movedRoots = {};
+const viewUrl = (file, subfolder) => {
+  const rel = subfolder || "";
+  const moved = rel.match(/^h3take_projects\/([^/]+)\//);
+  if (moved && movedRoots[moved[1]]) {
+    return "/h3take/api/file?subfolder=" + encodeURIComponent(rel) + "&filename=" + encodeURIComponent(file);
+  }
+  return "/view?type=output&filename=" + encodeURIComponent(file) + "&subfolder=" + encodeURIComponent(rel);
+};
 const sorted = () => [...state.project.timeline].sort((a, b) => a.start - b.start);
 const sceneEnd = () => state.project.timeline.reduce((end, item) => Math.max(end, itemEnd(item)), 0);
 
@@ -6039,6 +6050,32 @@ function renderScene(panel, selected = false) {
   const formatHint = document.createElement("p");
   formatHint.className = "hint";
   formatHint.textContent = "New renders and imports use this ratio unless you set their dimensions. Export follows the widest take in the cut.";
+  // The folder this project's renders land in: the default place, unless it has a root of its own.
+  const renderRoot = document.createElement("div");
+  renderRoot.className = "render-root";
+  const rootValue = document.createElement("input");
+  rootValue.type = "text";
+  rootValue.readOnly = true;
+  rootValue.placeholder = "default, inside the output folder";
+  rootValue.value = (state.roots || {})[state.folder] || "";
+  const rootButton = document.createElement("button");
+  rootButton.type = "button";
+  rootButton.className = "quiet";
+  rootButton.textContent = "Move";
+  rootButton.addEventListener("click", async () => {
+    const folder = state.folder;
+    const text = await ask({ title: "Render folder", label: "Folder for this project's renders",
+      value: (state.roots || {})[folder] || "",
+      note: "An absolute path. The whole project moves there; clear it to move back into the output folder.",
+      confirm: "Move" });
+    if (text === null) return;
+    try { await postJson("/project/" + encodeURIComponent(folder) + "/root", { root: text.trim() }); }
+    catch (error) { toast(error.message, true); return; }
+    if (state.folder !== folder) return;
+    await refreshProjects(folder);
+    renderAll();
+  });
+  renderRoot.append(rootValue, rootButton);
   const model = document.createElement("label");
   model.className = "choice";
   const modelTitle = document.createElement("span");
@@ -6103,7 +6140,7 @@ function renderScene(panel, selected = false) {
   panel.replaceChildren(
     head,
     section("Look", lookFields(), "look"),
-    section("Format", [made, formatHint, ...sizeChoices()], "format"),
+    section("Format", [made, formatHint, renderRoot, ...sizeChoices()], "format"),
     ...(state.profiles.length ? [section("Model", [model, modelHint, ...textEncoders, ...setupButton(), ...files], "model")] : []),
     ...[loraSection(), patchSection(), hybridSection(), writingSection(), notesSection()].filter(Boolean),
   );
@@ -14631,7 +14668,7 @@ async function openProject(folder) {
 }
 
 async function refreshProjects(selected) {
-  const { projects, titles, cards, profiles, finals, loras, patches, realism, checkpoints, samplers, schedulers, presets, refmods, encoders, sizes, upscalers, catalog, motion } = await api("/projects");
+  const { projects, titles, cards, roots, profiles, finals, loras, patches, realism, checkpoints, samplers, schedulers, presets, refmods, encoders, sizes, upscalers, catalog, motion } = await api("/projects");
   state.motion = motion || null;
   state.encoders = encoders || { text_encoders: [], vaes: [], auto: {}, missing: [] };
   state.presets = presets || [];
@@ -14656,6 +14693,8 @@ async function refreshProjects(selected) {
   state.projects = projects;
   state.titles = titles || {};
   state.cards = cards || {};
+  state.roots = roots || {};
+  movedRoots = state.roots;
   drawProjectPicker();
   return projects;
 }

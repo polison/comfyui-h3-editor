@@ -9,7 +9,7 @@ from itertools import islice
 import folder_paths
 import numpy as np
 import torch
-from comfy_api.latest import InputImpl, io, ui
+from comfy_api.latest import InputImpl, Types, io, ui
 from PIL import Image, ImageOps
 
 from .latent_writer import carry_tail, encode_audio, encode_video, fit_frames, pooled_region_steps, write_holds
@@ -25,6 +25,7 @@ from . import style_timeline
 from . import vosr2
 from . import motion_replace
 from . import face_detail
+from . import roots
 
 # Why a HyperFlow .gguf cannot load here (the gguf package, which this pack's requirements install),
 # or None. The INT8 safetensors files load either way.
@@ -351,8 +352,8 @@ class H3StyleGuider(io.ComfyNode):
 
 
 def output_file(file):
-    base = os.path.realpath(folder_paths.get_output_directory())
-    path = os.path.realpath(os.path.join(base, file))
+    base, rel = roots.resolve(file)
+    path = os.path.realpath(os.path.join(base, rel))
     if not path.startswith(base + os.sep) or not os.path.exists(path):
         raise ValueError("no file at %s in the output folder" % file)
     return path
@@ -377,7 +378,9 @@ class H3VOSR2Video(io.ComfyNode):
         if upscale is None:
             raise ValueError(vosr2.SETUP)
         source = output_file(file)
-        folder, stem, counter, subfolder, _ = folder_paths.get_save_image_path(filename_prefix, folder_paths.get_output_directory())
+        base, rel = roots.resolve(filename_prefix)
+        folder, stem, counter, subfolder, _ = folder_paths.get_save_image_path(rel, base)
+        subfolder = roots.recorded_subfolder(filename_prefix)
         name = "%s_%05d_.mp4" % (stem, counter)
 
         def transform(rgb):
@@ -648,10 +651,10 @@ class H3SpriteSheet(io.ComfyNode):
     def execute(cls, images, poses, filename_prefix, layout="", idle=False, bg_model=None, cell_size="64", full_action=False,
                 export_24fps=False, tile_width=0, tile_height=0, canvas="portrait", global_scale=0.0, save_webp=False,
                 save_cache=True, alpha="soft", depth=None):
-        base = os.path.realpath(folder_paths.get_output_directory())
+        base, rel = roots.resolve(filename_prefix)
         if depth is not None and len(depth) != len(images):
             raise ValueError("The depth maps must be one for each frame")
-        dest = os.path.realpath(os.path.join(base, filename_prefix))
+        dest = os.path.realpath(os.path.join(base, rel))
         if os.path.commonpath((base, dest)) != base or dest == base:
             raise ValueError("Sprite sheets must be saved inside the output folder")
         frames = [Image.fromarray((f.detach().cpu().clamp(0, 1).numpy() * 255).round().astype(np.uint8)) for f in images]
@@ -697,6 +700,66 @@ class H3SpriteSheet(io.ComfyNode):
         return io.NodeOutput(ui={"sprite": [metadata]})
 
 
+class H3SaveVideo(io.ComfyNode):
+    """A mirror of the core SaveVideo whose filename_prefix resolves through the project's
+    registry, so a project moved to its own render root keeps saving beside its history. The
+    recorded subfolder stays the original one, so nothing a project points at changes."""
+
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(node_id="H3SaveVideo", display_name="H3 Save Video", category="minimax/h3",
+                         description="Saves the input video, following the project's render folder when it has one.",
+                         inputs=[io.Video.Input("video"),
+                                 io.String.Input("filename_prefix", default="video/h3"),
+                                 io.Combo.Input("format", options=["auto", "mp4", "mkv", "webm", "mov"], default="auto", optional=True),
+                                 io.Combo.Input("codec", options=["auto", "h264", "av1", "prores"], default="auto", optional=True)],
+                         is_output_node=True, outputs=[io.Video.Output()])
+
+    @classmethod
+    def execute(cls, video, filename_prefix, format="auto", codec=None) -> io.NodeOutput:
+        if isinstance(format, dict):
+            format = format.get("format") or "auto"
+        if isinstance(codec, dict):
+            codec = codec.get("codec") or "auto"
+        codec = codec or "auto"
+        if format == "auto":
+            format = {"av1": "webm", "prores": "mov"}.get(codec, "mp4")
+        base, rel = roots.resolve(filename_prefix)
+        width, height = video.get_dimensions()
+        folder, filename, counter, subfolder, _ = folder_paths.get_save_image_path(rel, base, width, height)
+        subfolder = roots.recorded_subfolder(filename_prefix)
+        extension = Types.VideoContainer.get_extension(format)
+        file = "%s_%05d_.%s" % (filename, counter, extension)
+        video.save_to(os.path.join(folder, file), format=Types.VideoContainer(format), codec=Types.VideoCodec(codec))
+        return io.NodeOutput(ui=ui.PreviewVideo([ui.SavedResult(file, subfolder, io.FolderType.output)]))
+
+
+class H3SaveImage(io.ComfyNode):
+    """A mirror of the core SaveImage whose filename_prefix resolves through the project's
+    registry. The recorded subfolder stays the original one."""
+
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(node_id="H3SaveImage", display_name="H3 Save Image", category="minimax/h3",
+                         description="Saves the input images, following the project's render folder when it has one.",
+                         inputs=[io.Image.Input("images"),
+                                 io.String.Input("filename_prefix", default="h3/image")],
+                         is_output_node=True, outputs=[])
+
+    @classmethod
+    def execute(cls, images, filename_prefix) -> io.NodeOutput:
+        base, rel = roots.resolve(filename_prefix)
+        folder, filename, counter, subfolder, _ = folder_paths.get_save_image_path(rel, base)
+        subfolder = roots.recorded_subfolder(filename_prefix)
+        results = []
+        for index, image in enumerate(images):
+            array = (255.0 * image.cpu().numpy()).round().astype(np.uint8)
+            file = "%s_%05d.png" % (filename, counter + index)
+            Image.fromarray(array).save(os.path.join(folder, file))
+            results.append({"filename": file, "subfolder": subfolder, "type": "output"})
+        return io.NodeOutput(ui={"images": results})
+
+
 class H3SaveHold(io.ComfyNode):
     """Keeps a sampled take's latents, picture and sound, for the clips that will extend or bridge it."""
 
@@ -719,8 +782,8 @@ class H3SaveHold(io.ComfyNode):
 
     @classmethod
     def execute(cls, latent, file, final=None, partial=False) -> io.NodeOutput:
-        base = os.path.realpath(folder_paths.get_output_directory())
-        path = os.path.realpath(os.path.join(base, file))
+        base, rel = roots.resolve(file)
+        path = os.path.realpath(os.path.join(base, rel))
         if not path.startswith(base + os.sep) or not path.endswith(".safetensors"):
             raise ValueError("%s is not a .safetensors path inside the output folder" % file)
         holds.save(path, latent["samples"], final["samples"] if final is not None else None, partial=bool(partial))
@@ -1755,7 +1818,7 @@ class H3CompositeFaceCrop(io.ComfyNode):
         return io.NodeOutput(torch.from_numpy(out_rgb))
 
 
-NODE_CLASS_MAPPINGS = {"H3SpriteGuide": H3SpriteGuide, "H3DefringeMatte": H3DefringeMatte, "H3SpriteSheet": H3SpriteSheet, "H3Take": H3Take, "H3LoadClip": H3LoadClip, "H3SaveHold": H3SaveHold, "H3LoadStill": H3LoadStill, "H3LoadSound": H3LoadSound,
+NODE_CLASS_MAPPINGS = {"H3SpriteGuide": H3SpriteGuide, "H3DefringeMatte": H3DefringeMatte, "H3SpriteSheet": H3SpriteSheet, "H3Take": H3Take, "H3LoadClip": H3LoadClip, "H3SaveHold": H3SaveHold, "H3SaveVideo": H3SaveVideo, "H3SaveImage": H3SaveImage, "H3LoadStill": H3LoadStill, "H3LoadSound": H3LoadSound,
                        "H3VOSR2Video": H3VOSR2Video,
                        "H3StyleGuider": H3StyleGuider,
                        "H3Lora": H3Lora, "H3LoadTake": H3LoadTake, "H3RefineLatent": H3RefineLatent, "H3AnchorLatent": H3AnchorLatent, "H3TailGuide": H3TailGuide, "H3HyperFlowLoader": H3HyperFlowLoader,
@@ -1767,7 +1830,7 @@ NODE_CLASS_MAPPINGS = {"H3SpriteGuide": H3SpriteGuide, "H3DefringeMatte": H3Defr
                        "H3SwapGuard": H3SwapGuard,
                        "H3ExtractFaceCrop": H3ExtractFaceCrop, "H3CompositeFaceCrop": H3CompositeFaceCrop,
                        "H3CompositeSourcePlate": H3CompositeSourcePlate, "H3FlashControlNetApply": H3FlashControlNetApply}
-NODE_DISPLAY_NAME_MAPPINGS = {"H3SpriteGuide": "H3 Sprite Motion Guide", "H3DefringeMatte": "H3 Defringe Matte", "H3SpriteSheet": "H3 Sprite Sheet", "H3Take": "H3 Take", "H3LoadClip": "H3 Load Clip", "H3SaveHold": "H3 Save Hold", "H3LoadStill": "H3 Load Still",
+NODE_DISPLAY_NAME_MAPPINGS = {"H3SpriteGuide": "H3 Sprite Motion Guide", "H3DefringeMatte": "H3 Defringe Matte", "H3SpriteSheet": "H3 Sprite Sheet", "H3Take": "H3 Take", "H3LoadClip": "H3 Load Clip", "H3SaveHold": "H3 Save Hold", "H3SaveVideo": "H3 Save Video", "H3SaveImage": "H3 Save Image", "H3LoadStill": "H3 Load Still",
                               "H3VOSR2Video": "H3 VOSR2 Video (experimental)",
                               "H3StyleGuider": "H3 Style Guider (experimental)",
                               "H3LoadSound": "H3 Load Sound", "H3Lora": "H3 LoRA", "H3LoadTake": "H3 Load Take", "H3RefineLatent": "H3 Refine Latent", "H3AnchorLatent": "H3 Anchor Latent (experimental)", "H3TailGuide": "H3 Tail Guide (experimental)",

@@ -2337,7 +2337,7 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
         "16": {"class_type": "VAEDecode", "inputs": {"samples": ["15", 0], "vae": ["3", 0]}},
         "17": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["15", 0], "vae": ["4", 0]}},
         "18": {"class_type": "CreateVideo", "inputs": {"images": ["16", 0], "fps": float(FPS), "audio": ["17", 0]}},
-        "19": {"class_type": "SaveVideo", "inputs": {
+        "19": {"class_type": "H3SaveVideo", "inputs": {
             "video": ["18", 0], "filename_prefix": "%s/%s/clips/%s_%s" % (ROOT, folder, clip["id"], take),
             "format": "auto", "codec": "auto"}},
         # The take's latents as sampled, picture and sound, for the clips that will extend or bridge it.
@@ -5427,7 +5427,7 @@ def upscale_graph(folder, clip, take, source, name, files, detail=UPSCALE_DETAIL
         "30": {"class_type": "H3LoadClip", "inputs": {"file": file, "first": 0, "last": 0}},
         "31": {"class_type": "UNETLoader", "inputs": {"unet_name": files["model"], "weight_dtype": "default"}},
         "32": {"class_type": "VAELoader", "inputs": {"vae_name": files["vae"]}},
-        "19": {"class_type": "SaveVideo", "inputs": {
+        "19": {"class_type": "H3SaveVideo", "inputs": {
             "video": ["18", 0], "filename_prefix": "%s/%s/clips/%s_%s" % (ROOT, folder, clip["id"], take),
             "format": "auto", "codec": "auto"}},
     }
@@ -5567,7 +5567,7 @@ def face_detail_graph(project, folder, clip, take, source, seed, strength=face_d
         "281": {"class_type": "H3CompositeFaceCrop", "inputs": {
             "images": ["30", 0], "refined_crop": ["16", 0], "track_json": ["280", 1], "register_face": True}},
         "18": {"class_type": "CreateVideo", "inputs": {"images": ["281", 0], "fps": float(FPS), "audio": ["30", 1]}},
-        "19": {"class_type": "SaveVideo", "inputs": {
+        "19": {"class_type": "H3SaveVideo", "inputs": {
             "video": ["18", 0], "filename_prefix": "%s/%s/clips/%s_%s" % (ROOT, folder, clip["id"], take),
             "format": "auto", "codec": "auto"}},
     }
@@ -6969,7 +6969,7 @@ def plan_sprite_pose_fix(project, folder, clip, take, pose_index, prompt, mask_a
         out_image = ["24", 0]
 
     save_prefix = "%s/%s/clips/%s_%s_fix_p%d" % (ROOT, folder, clip["id"], take["id"], int(pose_index))
-    graph["25"] = {"class_type": "SaveImage", "inputs": {"images": out_image, "filename_prefix": save_prefix}}
+    graph["25"] = {"class_type": "H3SaveImage", "inputs": {"images": out_image, "filename_prefix": save_prefix}}
     return {
         "graph": graph,
         "window": {

@@ -40,7 +40,7 @@ class UpscaleTest(unittest.TestCase):
         self.assertEqual(graph["30"]["inputs"]["file"], "h3take_projects/Test/clips/x.mp4")
         self.assertEqual(graph["31"]["inputs"]["unet_name"], "relayvsr/relayvsr_x2_lightx2v_int8_convrot.safetensors")
         self.assertEqual(graph["32"]["inputs"]["vae_name"], "relayvsr/relayvsr_flash_vae_x2_fp32.safetensors")
-        self.assertEqual(graph["19"]["class_type"], "SaveVideo")
+        self.assertEqual(graph["19"]["class_type"], "H3SaveVideo")
         self.assertIn("%s_%s" % (clip["id"], job["take"]), graph["19"]["inputs"]["filename_prefix"])
         self.assertEqual(job["size"], [3840, 2176])
         self.assertEqual(job["loads"], "relayvsr/relayvsr_x2_lightx2v_int8_convrot.safetensors")

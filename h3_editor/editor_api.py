@@ -5,6 +5,7 @@ import copy
 import json
 import logging
 import math
+import mimetypes
 import os
 import shutil
 import subprocess
@@ -31,6 +32,7 @@ from . import looks
 from . import patches as patching
 from . import hybrid
 from . import project as store
+from . import roots
 from .policy import editor_id, group_by_model
 
 PACK_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,7 +46,7 @@ def root():
 
 
 def project_file(name):
-    return os.path.join(root(), store.slug(name), "project.json")
+    return roots.project_file(store.slug(name))
 
 
 def read_project(name):
@@ -79,7 +81,7 @@ def lock(folder):
 
 
 def history_folder(folder):
-    return os.path.join(root(), folder, "history")
+    return roots.history_folder(folder)
 
 
 def read_revision(folder, revision):
@@ -124,8 +126,8 @@ def refused(message, status=400, **extra):
 
 
 def output_path(subfolder, filename):
-    base = os.path.realpath(folder_paths.get_output_directory())
-    path = os.path.realpath(os.path.join(base, subfolder or "", os.path.basename(filename)))
+    base, rel = roots.resolve(subfolder)
+    path = os.path.realpath(os.path.join(base, rel, os.path.basename(filename)))
     if not path.startswith(base + os.sep):
         raise web.HTTPBadRequest(text="that file is outside the output folder")
     return path
@@ -908,7 +910,7 @@ TRASH = ".trash"
 
 
 def project_folders():
-    return sorted(n for n in os.listdir(root()) if os.path.exists(os.path.join(root(), n, "project.json")))
+    return roots.folders()
 
 
 CARDS = {}    # folder -> (when its project.json last changed, its card), so listing many projects reads each file once
@@ -922,10 +924,11 @@ def project_cards(names):
     cards = {}
     for name in names:
         try:
-            changed = os.path.getmtime(os.path.join(root(), name, "project.json"))
+            path = roots.project_file(name)
+            changed = os.path.getmtime(path)
             kept = CARDS.get(name)
             if not kept or kept[0] != changed:
-                with open(os.path.join(root(), name, "project.json"), encoding="utf-8") as f:
+                with open(path, encoding="utf-8") as f:
                     kept = CARDS[name] = (changed, {**store.project_card(json.load(f)), "changed": int(changed)})
             cards[name] = kept[1]
         except (OSError, ValueError, AttributeError):
@@ -972,7 +975,7 @@ async def duplicate(request):
         return refused("there is already a project called %s" % title, 409)
     async with lock(folder):
         data = read_project(folder)
-        source, target = os.path.join(root(), folder), os.path.join(root(), made)
+        source, target = roots.project_dir(folder), os.path.join(root(), made)
         # Renders can be large, so the copy runs off the server's loop. Its history starts afresh.
         await asyncio.get_running_loop().run_in_executor(
             None, lambda: shutil.copytree(source, target, ignore=shutil.ignore_patterns("history", "*.tmp", "project.json")))
@@ -983,6 +986,80 @@ async def duplicate(request):
     async with lock(made):
         commit(made, copied, "duplicate", body.get("client_id"))
     return web.json_response({"folder": made, "project": read_project(made)})
+
+
+async def set_root(request):
+    """Move a project's folder to a render root of its own. An empty root moves it back.
+
+    The registry in the default root maps the folder to its root, and every path recorded as
+    "h3take_projects/<folder>/..." resolves through it, so nothing in a saved project changes.
+    The move runs off the loop: renders are large, and the root may sit on another drive.
+    """
+    folder = store.slug(request.match_info["name"])
+    try:
+        body = await request.json()
+    except ValueError:
+        body = {}
+    body = body if isinstance(body, dict) else {}
+    client = body.get("client_id")
+    root = str(body.get("root") or "").strip().strip('"')
+    index = roots.read_index()
+    if not root:
+        if folder not in index:
+            return web.json_response({"folder": folder, "root": "", "moved": False})
+        target = os.path.join(roots.default_root(), folder)
+        if os.path.exists(target):
+            return refused("a project called %s already sits in the default place" % folder, 409)
+        home = index[folder]
+        source = os.path.join(home, folder)
+        if not os.path.isdir(source):
+            return refused("%s's folder is no longer inside %s" % (folder, home), 409)
+        index.pop(folder)
+        async with lock(folder):
+            data = read_project(folder)
+            await asyncio.get_running_loop().run_in_executor(None, lambda: shutil.move(source, target))
+            roots.write_index(index)
+            commit(folder, data, "root", client)
+        return web.json_response({"folder": folder, "root": "", "moved": True, "dir": target})
+    if not os.path.isabs(root):
+        return refused("the render folder must be an absolute path")
+    root = os.path.realpath(root)
+    target = os.path.join(root, folder)
+    if index.get(folder) and os.path.realpath(index[folder]) == root:
+        return web.json_response({"folder": folder, "root": root, "moved": False})
+    if os.path.exists(target):
+        return refused("something already sits at %s" % target, 409)
+    async with lock(folder):
+        data = read_project(folder)
+        if data.get("pending"):
+            return refused("%s is rendering. Cancel its renders, then move it" % (data.get("name") or folder), 409)
+        source = roots.project_dir(folder)
+        if os.path.realpath(source) == target:
+            return web.json_response({"folder": folder, "root": root, "moved": True, "dir": target})
+        os.makedirs(root, exist_ok=True)
+        await asyncio.get_running_loop().run_in_executor(None, lambda: shutil.move(source, target))
+        index = roots.read_index()
+        index[folder] = root
+        roots.write_index(index)
+        commit(folder, data, "root", client)
+    return web.json_response({"folder": folder, "root": root, "moved": True, "dir": target})
+
+
+async def file_serve(request):
+    """A file of a project that has moved to its own root. The editor reads it through here,
+    because /view only knows the output folder. The name is a basename inside a recorded
+    subfolder, which output_path resolves and keeps inside its base."""
+    filename = request.query.get("filename") or ""
+    if not filename or filename.startswith("/") or ".." in filename:
+        return web.Response(status=400)
+    try:
+        path = output_path(request.query.get("subfolder"), filename)
+    except web.HTTPBadRequest:
+        return web.Response(status=400)
+    if not os.path.isfile(path):
+        return web.Response(status=404)
+    content_type = mimetypes.guess_type(path)[0] or "application/octet-stream"
+    return web.FileResponse(path, headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache"})
 
 
 PACKING = ".packing"      # zips on their way in or out, beside the projects; never a project of its own
@@ -1009,7 +1086,7 @@ async def archive_project(request):
     """
     folder = store.slug(request.match_info["name"])
     data = read_project(folder)
-    base = os.path.join(root(), folder)
+    base = roots.project_dir(folder)
     keep = request.query.get("keep")
     if not keep:
         levels = await asyncio.to_thread(archive.measure, base, store.ROOT, folder, data)
@@ -1108,7 +1185,7 @@ async def remove(request):
         if data.get("pending"):
             return refused("%s is rendering. Cancel its renders, then delete it" % (data.get("name") or folder), 409)
         os.makedirs(os.path.join(root(), TRASH), exist_ok=True)
-        source = os.path.join(root(), folder)
+        source = roots.project_dir(folder)
         for try_no in range(TRASH_TRIES):
             kept = "%s_%s" % (folder, time.strftime("%Y%m%d_%H%M%S"))
             try:
@@ -1118,6 +1195,10 @@ async def remove(request):
                 if try_no + 1 == TRASH_TRIES:
                     raise
                 await asyncio.sleep(TRASH_WAIT)
+        index = roots.read_index()
+        if folder in index:
+            index.pop(folder)
+            roots.write_index(index)
     LOCKS.pop(folder, None)
     broadcast("h3take_project", {"folder": folder, "deleted": True})
     return web.json_response({"deleted": folder, "trash": "%s/%s/%s" % (store.ROOT, TRASH, kept)})
@@ -1164,7 +1245,7 @@ async def projects(request):
     names = project_folders()
     available = available_models()
     cards = project_cards(names)
-    return web.json_response({"projects": names, "titles": project_titles(names, cards), "cards": cards, "profiles": store.profile_status(available),
+    return web.json_response({"projects": names, "titles": project_titles(names, cards), "cards": cards, "roots": roots.read_index(), "profiles": store.profile_status(available),
                               "motion": store.motion_status(available),
                               "finals": store.finals_status(available),
                               "loras": lora_files(), "patches": patch_list(), "realism": store.lora_status(available), "presets": read_presets(), "catalog": read_catalog(), "refmods": refmods_status(), "encoders": encoder_choices(available), "sizes": store.size_choices(), "upscalers": store.upscaler_status(available), "release": pack_version(), **sampling_choices()})
@@ -1616,7 +1697,7 @@ def effect_job_folder(name, job):
     """Where the frames of a VFX render collect until it is made into a take."""
     if not job or not all(ch.isalnum() for ch in job) or len(job) > 40:
         raise web.HTTPBadRequest(text="job is the render's id: letters and numbers")
-    return os.path.join(root(), name, "clips", ".fx_" + job)
+    return os.path.join(roots.project_dir(name), "clips", ".fx_" + job)
 
 
 async def effect_frames(request):
@@ -1683,7 +1764,7 @@ async def effect_take(request):
     take_id = "t" + uuid.uuid4().hex[:8]
     # Named from an id made here, never from the clip's own id, which a saved project could have set to anything.
     file = "fx_%s.mp4" % take_id
-    clips_folder = os.path.realpath(os.path.join(root(), name, "clips"))
+    clips_folder = os.path.realpath(os.path.join(roots.project_dir(name), "clips"))
     target = os.path.realpath(os.path.join(clips_folder, file))
     if os.path.dirname(target) != clips_folder:
         raise web.HTTPBadRequest(text="the take would be saved outside the project")
@@ -1837,7 +1918,7 @@ async def rate(request):
         take = store.active_take(effect)
         if take and path_of(take):
             effect_paths[effect["id"]] = path_of(take)
-    folder = os.path.join(root(), name, "ratings")
+    folder = os.path.join(roots.project_dir(name), "ratings")
     os.makedirs(folder, exist_ok=True)
     target = os.path.join(folder, "range_%s.mp4" % uuid.uuid4().hex[:10])
     try:
@@ -2059,12 +2140,8 @@ def _record_queue_history(entry):
 def _project_pending_lookup():
     """Map prompt_id -> enriched job metadata across all projects on disk."""
     found = {}
-    try:
-        names = os.listdir(root())
-    except OSError:
-        return found
-    for folder in names:
-        path = os.path.join(root(), folder, "project.json")
+    for folder in roots.folders():
+        path = roots.project_file(folder)
         if not os.path.isfile(path):
             continue
         try:
@@ -2612,7 +2689,7 @@ async def _cutout_single_frame(rgb_image, sheet, folder, clip_id, take_id):
                     "2": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": matte}},
                     "3": {"class_type": "RemoveBackground", "inputs": {"bg_removal_model": ["2", 0], "image": ["1", 0]}},
                     "4": {"class_type": "H3DefringeMatte", "inputs": defringe_in},
-                    "5": {"class_type": "SaveImage", "inputs": {"images": ["4", 0], "filename_prefix": out_prefix}},
+                    "5": {"class_type": "H3SaveImage", "inputs": {"images": ["4", 0], "filename_prefix": out_prefix}},
                 }
                 job_id = await queue_prompt(graph)
                 record = await _wait_prompt_history(job_id)
@@ -3594,8 +3671,8 @@ WATCHING = {"folders": set(), "scanned": 0.0}
 
 def pending_folders():
     found = set()
-    for name in os.listdir(root()):
-        path = os.path.join(root(), name, "project.json")
+    for name in roots.folders():
+        path = roots.project_file(name)
         if not os.path.exists(path):
             continue
         try:
@@ -3722,7 +3799,7 @@ def ensure_watcher():
 
 def asset_target(name, extension):
     folder = store.slug(name)
-    directory = os.path.join(root(), folder, "assets")
+    directory = os.path.join(roots.project_dir(folder), "assets")
     os.makedirs(directory, exist_ok=True)
     file = uuid.uuid4().hex[:12] + extension
     return os.path.join(directory, file), {"file": file, "subfolder": "%s/%s/assets" % (store.ROOT, folder)}
@@ -3871,7 +3948,7 @@ async def import_media(request):
     cleanup, saved = False, None
     try:
         if request.content_type.startswith("multipart/"):
-            saved, original, fields = await receive_upload(request, PICTURES + VIDEOS, os.path.join(root(), folder, "incoming"))
+            saved, original, fields = await receive_upload(request, PICTURES + VIDEOS, os.path.join(roots.project_dir(folder), "incoming"))
             cleanup = bool(saved)
         else:
             fields = await request.json()
@@ -3894,7 +3971,7 @@ async def import_media(request):
         start = float(fields["start_seconds"]) if fields.get("start_seconds") not in (None, "") else None
         end = float(fields["end_seconds"]) if fields.get("end_seconds") not in (None, "") else None
         clip_id, take_id = store.new_id("c"), store.new_id("t")
-        target = os.path.join(root(), folder, "clips", "%s_%s.mp4" % (clip_id, take_id))
+        target = os.path.join(roots.project_dir(folder), "clips", "%s_%s.mp4" % (clip_id, take_id))
         os.makedirs(os.path.dirname(target), exist_ok=True)
         # Footage is kept at the size this project's finals come out at, so it is never smaller than the shots beside it.
         width, height, refined = store.render_size(data, "final")
@@ -3970,7 +4047,7 @@ async def export(request):
         take = store.active_take(clip)
         if take:
             paths[clip["id"]] = output_path(take.get("subfolder"), take["file"])
-    folder = os.path.join(root(), name, "exports")
+    folder = os.path.join(roots.project_dir(name), "exports")
     os.makedirs(folder, exist_ok=True)
     # The file is named after the project, or after what the user typed, and numbered so nothing is overwritten.
     stem = store.slug(body["name"]) if str(body.get("name") or "").strip() else name
@@ -4079,7 +4156,7 @@ def _extract_rgb_frames(video_path, indices):
 
 
 def _project_folder_path(folder):
-    return os.path.join(root(), store.slug(folder))
+    return roots.project_dir(store.slug(folder))
 
 
 def _project_rel_path(folder, abs_path):
@@ -4633,6 +4710,7 @@ ROUTES = (
     ("POST", "/h3take/api/queue/clear-history", "clear_queue_history"),
     ("GET", "/h3take/editor", "page"),
     ("GET", "/h3take/api/projects", "projects"),
+    ("GET", "/h3take/api/file", "file_serve"),
     ("POST", "/h3take/api/projects", "create"),
     ("POST", "/h3take/api/projects/open", "open_project"),
     ("GET", "/h3take/api/models/setup", "model_setup"),
@@ -4655,6 +4733,7 @@ ROUTES = (
     ("DELETE", "/h3take/api/project/{name}", "remove"),
     ("POST", "/h3take/api/project/{name}/rename", "rename"),
     ("POST", "/h3take/api/project/{name}/duplicate", "duplicate"),
+    ("POST", "/h3take/api/project/{name}/root", "set_root"),
     ("GET", "/h3take/api/project/{name}/archive", "archive_project"),
     ("GET", "/h3take/api/project/{name}/storage", "project_storage"),
     ("POST", "/h3take/api/project/{name}/storage", "project_storage"),

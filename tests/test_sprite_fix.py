@@ -465,7 +465,7 @@ class PlanSpritePoseFixTest(unittest.TestCase):
         self.assertEqual(g["22"]["class_type"], "LoadBackgroundRemovalModel")
         self.assertEqual(g["23"]["class_type"], "RemoveBackground")
         self.assertEqual(g["24"]["class_type"], "H3DefringeMatte")
-        self.assertEqual(g["25"]["class_type"], "SaveImage")
+        self.assertEqual(g["25"]["class_type"], "H3SaveImage")
         self.assertEqual(g["25"]["inputs"]["images"], ["24", 0])
         self.assertNotIn("21", g)  # full strength skips SplitSigmas
         for forbidden in ("VAEDecodeAudio", "CreateVideo", "SaveVideo", "H3SaveHold"):
