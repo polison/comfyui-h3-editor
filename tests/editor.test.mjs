@@ -427,7 +427,7 @@ test("spectrograms crop source time at the clip's trim, including changed speed"
   const canvas = { ...element(), isConnected: true, getContext: () => ({ drawImage: (...args) => drawing.push(args) }) };
   const c = vm.createContext({ state: { soundDisplay: "spectrogram", zoom: 3 }, FPS: 24, Math,
     window: { devicePixelRatio: 1 }, px: (frame) => frame * 3, itemLength: (item) => (item.out - item.in) / (item.speed || 1),
-    spectrumCache: new Map(), viewUrl: (file, folder) => folder + "/" + file,
+    spectrumCache: new Map(), i18n: { t: (s) => s }, viewUrl: (file, folder) => folder + "/" + file,
     postJson: async () => ({ spectrogram: { filename: "s.png", seconds: 12 } }),
     Image: class { width = 2048; height = 256; decode() { return Promise.resolve(); } },
     document: { createElement: element }, queueMicrotask,
@@ -580,7 +580,7 @@ test("ollama requests keep_alive: 0 when sharing the GPU with ComfyUI", async ()
 });
 
 test("motion transfer helpers cover SAVED_FIELDS, plannedFrames, window counts, required packs, and relay stages", () => {
-  const c = vm.createContext({ FPS: 24, MOTION_MAX_SECONDS: 30, structuredClone,
+  const c = vm.createContext({ FPS: 24, MOTION_MAX_SECONDS: 30, i18n: { t: (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s }, structuredClone,
     activeTake: (clip) => (clip.takes || []).find((t) => t.id === clip.active) || (clip.takes || []).at(-1) || null,
     linkedFrames: () => 141, snapFrames: () => 124, jobFor: () => null,
     promptEditRange: (clip, take) => ({ a: 0, b: take.frames }),
@@ -761,6 +761,7 @@ test("motion tab helpers map SwapGuard (248) and relay windows to live pipeline 
     assert.ok(m, `missing ${name}`);
     vm.runInContext(m[0], c);
   }
+  c.i18n = { t: (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s };
   functions(c, ["stageForNode", "isSteppedNode", "motionStageForNode", "formatMotionBytes"]);
 
   assert.equal(c.stageForNode("248"), "Checking character swap");
@@ -1304,6 +1305,7 @@ test("face_detail stages map cleanly and renderClip allows empty action on foota
   c.updateQueue = () => {};
   c.renderAll = () => {};
   c.postJson = async (path, body) => { calls.push({ path, body }); return { job: { id: "j1", clip: body.clip }, project: c.state.project }; };
+  c.i18n = { t: (s, vars) => vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => vars[k]) : s };
   functions(c, ["stageForNode", "renderClip"]);
   c.STAGES = { 280: "Tracking faces", 281: "Blending refined faces" };
   assert.equal(c.stageForNode(280), "Tracking faces");

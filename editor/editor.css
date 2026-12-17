@@ -992,6 +992,10 @@ dialog.keys.cast-lightbox[open] { display: flex; flex-direction: column; }
 .catalog-text { display: grid; gap: 2px; min-width: 0; }
 .catalog-text b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .catalog-facts { color: var(--muted); font-size: 12px; }
+button.catalog-facts { display: block; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+button.catalog-facts:hover { text-decoration: underline dotted; }
+input.tag-edit { width: 100%; padding: 2px 6px; background: var(--room); border: 1px solid var(--line); border-radius: 4px; font-size: 12px; }
+input.tag-edit:focus { outline: none; border-color: var(--tungsten); }
 .catalog-text .person-words { -webkit-line-clamp: 2; }
 .catalog-tools { display: flex; align-items: center; gap: 6px; }
 .catalog-tools .small { padding: 5px 10px; font-size: 12px; white-space: nowrap; }

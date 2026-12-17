@@ -9,118 +9,123 @@
 </head>
 <body>
 <div class="app" id="app">
-  <button class="skip-timeline" id="skipTimeline">Skip to timeline</button>
+  <button class="skip-timeline" id="skipTimeline" data-i18n="Skip to timeline">Skip to timeline</button>
   <header class="editor-header">
-    <div class="bar project-bar" role="group" aria-label="Project controls">
+    <div class="bar project-bar" role="group" aria-label="Project controls" data-i18n-aria="Project controls">
       <h1 class="sr">H3 Editor</h1>
-      <button id="project" class="project-button" type="button" aria-label="Project" title="Open another project" aria-haspopup="listbox" aria-expanded="false" popovertarget="projectList"><span id="projectShot" class="project-shot empty"></span><span id="projectName" class="project-name"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button>
-      <div id="projectList" class="menu project-list" popover aria-label="Projects">
+      <button id="project" class="project-button" type="button" aria-label="Project" title="Open another project" aria-haspopup="listbox" data-i18n-aria="Project" data-i18n-title="Open another project" aria-expanded="false" popovertarget="projectList"><span id="projectShot" class="project-shot empty"></span><span id="projectName" class="project-name"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button>
+      <div id="projectList" class="menu project-list" popover aria-label="Projects" data-i18n-aria="Projects">
         <div class="project-find">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></svg>
-          <input id="projectFind" type="text" role="combobox" aria-label="Find a project" aria-controls="projectRows" aria-expanded="true" aria-autocomplete="list" placeholder="Find a project" autocomplete="off" spellcheck="false">
+          <input id="projectFind" type="text" role="combobox" aria-label="Find a project" aria-controls="projectRows" aria-expanded="true" aria-autocomplete="list" placeholder="Find a project" data-i18n-aria="Find a project" data-i18n-placeholder="Find a project" autocomplete="off" spellcheck="false">
           <span id="projectCount" class="project-count"></span>
         </div>
-        <div id="projectRows" class="project-rows" role="listbox" aria-label="Projects, the open one first, then the last changed"></div>
+        <div id="projectRows" class="project-rows" role="listbox" aria-label="Projects, the open one first, then the last changed" data-i18n-aria="Projects, the open one first, then the last changed"></div>
       </div>
-      <button id="projectMore" class="tool" aria-label="Project actions" title="Project actions" aria-haspopup="menu" popovertarget="projectMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/></svg></button>
-      <div id="projectMenu" class="menu" popover role="menu" aria-label="This project">
-        <button id="projectRename" role="menuitem"><b>Rename</b><span>Give this project another name</span></button>
-        <button id="projectDuplicate" role="menuitem"><b>Duplicate</b><span>A copy with its clips, takes and pictures, to try another cut</span></button>
-        <button id="projectDownload" role="menuitem"><b>Download as zip</b><span>Take this project to another machine, with its takes</span></button>
-        <button id="projectOpen" role="menuitem"><b>Open a project zip</b><span>Carry on with a project downloaded here or elsewhere</span></button>
-        <button id="projectStorage" role="menuitem"><b>Project storage</b><span>See how much space cached latents use and clear them</span></button>
-        <button id="projectDelete" role="menuitem"><b>Delete</b><span>Move this project to the trash folder</span></button>
+      <button id="projectMore" class="tool" aria-label="Project actions" title="Project actions" aria-haspopup="menu" data-i18n-aria="Project actions" data-i18n-title="Project actions" popovertarget="projectMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.6"/></svg></button>
+      <div id="projectMenu" class="menu" popover role="menu" aria-label="This project" data-i18n-aria="This project">
+        <button id="projectRename" role="menuitem"><b data-i18n="Rename">Rename</b><span data-i18n="Give this project another name">Give this project another name</span></button>
+        <button id="projectDuplicate" role="menuitem"><b data-i18n="Duplicate">Duplicate</b><span data-i18n="A copy with its clips, takes and pictures, to try another cut">A copy with its clips, takes and pictures, to try another cut</span></button>
+        <button id="projectDownload" role="menuitem"><b data-i18n="Download as zip">Download as zip</b><span data-i18n="Take this project to another machine, with its takes">Take this project to another machine, with its takes</span></button>
+        <button id="projectOpen" role="menuitem"><b data-i18n="Open a project zip">Open a project zip</b><span data-i18n="Carry on with a project downloaded here or elsewhere">Carry on with a project downloaded here or elsewhere</span></button>
+        <button id="projectStorage" role="menuitem"><b data-i18n="Project storage">Project storage</b><span data-i18n="See how much space cached latents use and clear them">See how much space cached latents use and clear them</span></button>
+        <button id="projectDelete" role="menuitem"><b data-i18n="Delete">Delete</b><span data-i18n="Move this project to the trash folder">Move this project to the trash folder</span></button>
       </div>
-      <button id="newProject" class="quiet">New project</button>
-      <button id="assetsLibrary" class="quiet" title="The asset library: pictures, sounds and videos every project can draw from, and this project's own">Assets</button>
+      <button id="newProject" class="quiet" data-i18n="New project">New project</button>
+      <button id="assetsLibrary" class="quiet" title="The asset library: pictures, sounds and videos every project can draw from, and this project's own" data-i18n="Assets" data-i18n-title="The asset library: pictures, sounds and videos every project can draw from, and this project's own">Assets</button>
       <span class="release" title="The version of H3 Editor this is">H3 Editor __RELEASE__</span>
       <div class="spacer"></div>
-      <button id="shortcuts" class="tool tip-end" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10.5h.01M10.3 10.5h.01M13.7 10.5h.01M17 10.5h.01M8.5 14h7"/></svg></button>
-      <button id="close" class="tool tip-end" aria-label="Back to the graph" data-tip="Back to the graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      <button id="shortcuts" class="tool tip-end" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" data-i18n-aria="Keyboard shortcuts" data-i18n-tip="Keyboard shortcuts (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M7 10.5h.01M10.3 10.5h.01M13.7 10.5h.01M17 10.5h.01M8.5 14h7"/></svg></button>
+      <button id="close" class="tool tip-end" aria-label="Back to the graph" data-tip="Back to the graph" data-i18n-aria="Back to the graph" data-i18n-tip="Back to the graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
     </div>
-    <div class="bar workspace-bar" role="group" aria-label="Workspace controls">
-      <nav class="workspace-switch" aria-label="Project workspace">
-        <button id="videoMode" aria-pressed="true">Video</button><button id="spritesMode" aria-pressed="false" disabled>Sprites</button>
+    <div class="bar workspace-bar" role="group" aria-label="Workspace controls" data-i18n-aria="Workspace controls">
+      <nav class="workspace-switch" aria-label="Project workspace" data-i18n-aria="Project workspace">
+        <button id="videoMode" aria-pressed="true" data-i18n="Video">Video</button><button id="spritesMode" aria-pressed="false" disabled data-i18n="Sprites">Sprites</button>
       </nav>
-      <a class="test-room-link" href="/h3take/editor-files/sprite-test.html" target="_blank" rel="noopener">Sprite test room<svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 12l8-8M5 4h7v7"/></svg></a>
+      <a class="test-room-link" href="/h3take/editor-files/sprite-test.html" target="_blank" rel="noopener"><span data-i18n="Sprite test room">Sprite test room</span><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M4 12l8-8M5 4h7v7"/></svg></a>
       <div class="spacer"></div>
       <button id="checks" class="checks-chip" aria-haspopup="true" popovertarget="checksPanel" hidden></button>
-      <div id="checksPanel" class="menu checks-panel" popover aria-label="Checks">
-        <div class="checks-head"><h2>Checks</h2><span id="checksSummary" class="checks-summary"></span></div>
+      <div id="checksPanel" class="menu checks-panel" popover aria-label="Checks" data-i18n-aria="Checks">
+        <div class="checks-head"><h2 data-i18n="Checks">Checks</h2><span id="checksSummary" class="checks-summary"></span></div>
         <div id="checksList" class="checks-list"></div>
-        <p class="checks-foot">Measured from the pictures as clips render: cuts, takes that cut, fade or stop inside, soft clips, drift, VFX edges and your ratings.</p>
+        <p class="checks-foot" data-i18n="Measured from the pictures as clips render: cuts, takes that cut, fade or stop inside, soft clips, drift, VFX edges and your ratings.">Measured from the pictures as clips render: cuts, takes that cut, fade or stop inside, soft clips, drift, VFX edges and your ratings.</p>
       </div>
-      <button id="readLang" class="quiet read-lang" aria-label="Field display language" title="Field display language" aria-haspopup="menu" popovertarget="readLangMenu">As written</button>
-      <div id="readLangMenu" class="menu" popover role="menu" aria-label="Field display language">
-        <button id="readLangOriginal" role="menuitem"><b>As written</b><span>Each field shows the text as it was written</span></button>
-        <button id="readLangZh" role="menuitem"><b>中文</b><span>Fields show their Chinese translation when the cache has one</span></button>
-        <button id="readLangEn" role="menuitem"><b>English</b><span>Fields show their English translation when the cache has one</span></button>
+      <button id="readLang" class="quiet read-lang" aria-label="Field display language" title="Field display language" aria-haspopup="menu" data-i18n-aria="Field display language" data-i18n-title="Field display language" popovertarget="readLangMenu">As written</button>
+      <div id="readLangMenu" class="menu" popover role="menu" aria-label="Field display language" data-i18n-aria="Field display language">
+        <button id="readLangOriginal" role="menuitem"><b data-i18n="As written">As written</b><span data-i18n="Each field shows the text as it was written">Each field shows the text as it was written</span></button>
+        <button id="readLangZh" role="menuitem"><b>中文</b><span data-i18n="Fields show their Chinese translation when the cache has one">Fields show their Chinese translation when the cache has one</span></button>
+        <button id="readLangEn" role="menuitem"><b>English</b><span data-i18n="Fields show their English translation when the cache has one">Fields show their English translation when the cache has one</span></button>
+      </div>
+      <button id="uiLang" class="quiet read-lang" aria-label="Interface language" title="Interface language" data-i18n-aria="Interface language" data-i18n-title="Interface language" aria-haspopup="menu" popovertarget="uiLangMenu">English</button>
+      <div id="uiLangMenu" class="menu" popover role="menu" aria-label="Interface language" data-i18n-aria="Interface language">
+        <button id="uiLangEn" role="menuitem"><b>English</b><span data-i18n="The interface in English">The interface in English</span></button>
+        <button id="uiLangZh" role="menuitem"><b>中文</b><span data-i18n="The interface in Chinese">The interface in Chinese</span></button>
       </div>
       <div id="contextMenu" class="menu context-menu" popover role="menu" aria-label="Actions" tabindex="-1"></div>
       <div id="queue" class="queue">
-        <button id="queueButton" class="quiet queue-trigger" type="button" aria-haspopup="true" aria-expanded="false" popovertarget="queuePanel" title="Open the H3 Editor render queue">
-          <span id="queueLabel">Queue</span>
+        <button id="queueButton" class="quiet queue-trigger" type="button" aria-haspopup="true" aria-expanded="false" popovertarget="queuePanel" title="Open the H3 Editor render queue" data-i18n-title="Open the H3 Editor render queue">
+          <span id="queueLabel" data-i18n="Queue">Queue</span>
           <svg class="queue-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>
           <i id="queueButtonBar" class="queue-trigger-bar" hidden aria-hidden="true"></i>
         </button>
-        <div id="queuePanel" class="menu queue-panel" popover aria-label="Render queue">
+        <div id="queuePanel" class="menu queue-panel" popover aria-label="Render queue" data-i18n-aria="Render queue">
           <div class="queue-head">
             <div>
-              <h2>Render queue</h2>
-              <span id="queueSummary" class="queue-summary">Idle</span>
+              <h2 data-i18n="Render queue">Render queue</h2>
+              <span id="queueSummary" class="queue-summary" data-i18n="Idle">Idle</span>
             </div>
             <div class="queue-head-actions">
-              <button id="queueClearPending" class="quiet" type="button" disabled>Clear waiting</button>
-              <button id="queueStopAll" class="quiet danger" type="button" disabled>Stop all</button>
+              <button id="queueClearPending" class="quiet" type="button" disabled data-i18n="Clear waiting">Clear waiting</button>
+              <button id="queueStopAll" class="quiet danger" type="button" disabled data-i18n="Stop all">Stop all</button>
             </div>
           </div>
           <div id="queueActive" class="queue-list" aria-live="polite"></div>
           <div id="queueHistoryWrap" class="queue-history-wrap" hidden>
             <div class="queue-subhead">
-              <span>Recent</span>
-              <button id="queueClearHistory" class="quiet" type="button">Clear</button>
+              <span data-i18n="Recent">Recent</span>
+              <button id="queueClearHistory" class="quiet" type="button" data-i18n="Clear">Clear</button>
             </div>
             <div id="queueHistory" class="queue-list"></div>
           </div>
         </div>
       </div>
       <span class="bar-sep workspace-actions-sep" aria-hidden="true"></span>
-      <div class="workspace-actions" role="group" aria-label="Render and export">
-        <button id="renderMenuButton" class="quiet menu-button" aria-haspopup="menu" popovertarget="renderMenu">Render<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button>
-        <div id="renderMenu" class="menu" popover role="menu" aria-label="Batch renders">
-          <button id="renderAll" role="menuitem"><b>Render all drafts</b><span>Timeline clips that have no take yet</span></button>
-          <button id="finishDrafts" role="menuitem"><b>Finish all drafts</b><span>Refine timeline drafts into finals, keeping each draft's shot</span></button>
-          <button id="renderFinals" role="menuitem"><b>Render all finals</b><span>Render new finals from scratch for non-final timeline clips</span></button>
-          <button id="cancelFinals" role="menuitem" disabled><b>Cancel all finals</b><span>Stop queued and running finals in this project</span></button>
-          <button id="cancelRenders" role="menuitem" disabled><b>Cancel all renders</b><span>Stop queued and running renders in this project</span></button>
+      <div class="workspace-actions" role="group" aria-label="Render and export" data-i18n-aria="Render and export">
+        <button id="renderMenuButton" class="quiet menu-button" aria-haspopup="menu" popovertarget="renderMenu"><span data-i18n="Render">Render</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button>
+        <div id="renderMenu" class="menu" popover role="menu" aria-label="Batch renders" data-i18n-aria="Batch renders">
+          <button id="renderAll" role="menuitem"><b data-i18n="Render all drafts">Render all drafts</b><span data-i18n="Timeline clips that have no take yet">Timeline clips that have no take yet</span></button>
+          <button id="finishDrafts" role="menuitem"><b data-i18n="Finish all drafts">Finish all drafts</b><span data-i18n="Refine timeline drafts into finals, keeping each draft's shot">Refine timeline drafts into finals, keeping each draft's shot</span></button>
+          <button id="renderFinals" role="menuitem"><b data-i18n="Render all finals">Render all finals</b><span data-i18n="Render new finals from scratch for non-final timeline clips">Render new finals from scratch for non-final timeline clips</span></button>
+          <button id="cancelFinals" role="menuitem" disabled><b data-i18n="Cancel all finals">Cancel all finals</b><span data-i18n="Stop queued and running finals in this project">Stop queued and running finals in this project</span></button>
+          <button id="cancelRenders" role="menuitem" disabled><b data-i18n="Cancel all renders">Cancel all renders</b><span data-i18n="Stop queued and running renders in this project">Stop queued and running renders in this project</span></button>
         </div>
-        <button id="export" class="primary">Export</button>
+        <button id="export" class="primary" data-i18n="Export">Export</button>
       </div>
     </div>
   </header>
 
   <main class="work" data-panel="viewer">
-    <nav class="workspace-panels" aria-label="Workspace panels">
-      <button class="quiet" aria-controls="clipBin" data-panel="clips" aria-pressed="false">Clips and cast</button>
-      <button class="quiet" aria-controls="viewer" data-panel="viewer" aria-pressed="true">Viewer</button>
-      <button class="quiet" aria-controls="inspector" data-panel="inspector" aria-pressed="false">Inspector</button>
+    <nav class="workspace-panels" aria-label="Workspace panels" data-i18n-aria="Workspace panels">
+      <button class="quiet" aria-controls="clipBin" data-panel="clips" aria-pressed="false" data-i18n="Clips and cast">Clips and cast</button>
+      <button class="quiet" aria-controls="viewer" data-panel="viewer" aria-pressed="true" data-i18n="Viewer">Viewer</button>
+      <button class="quiet" aria-controls="inspector" data-panel="inspector" aria-pressed="false" data-i18n="Inspector">Inspector</button>
     </nav>
-    <aside class="bin" id="clipBin" aria-label="Clips and cast">
-      <div class="panel-head"><h2><button class="collection-toggle" id="clipsToggle" type="button" aria-controls="clips" aria-expanded="true">Clips <span id="clipCount" class="count"></span></button></h2>
+    <aside class="bin" id="clipBin" aria-label="Clips and cast" data-i18n-aria="Clips and cast">
+      <div class="panel-head"><h2><button class="collection-toggle" id="clipsToggle" type="button" aria-controls="clips" aria-expanded="true"><span data-i18n="Clips">Clips</span> <span id="clipCount" class="count"></span></button></h2>
         <div class="head-tools">
-          <button id="clipsView" class="tool" type="button" aria-label="Grid view" aria-pressed="false" aria-controls="clips" title="Switch to grid view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
-          <button id="newBin" class="tool" aria-label="New bin" title="New bin, a folder for clips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.2a1.7 1.7 0 0 1 1.7-1.7h3.9l2 2.1h7.7a1.7 1.7 0 0 1 1.7 1.7v7.5a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/><path d="M12 10.6v5M9.5 13.1h5"/></svg></button>
-          <button id="importClip" class="tool" aria-label="Import" title="Import a video or a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.5M8 11l4 4 4-4"/><path d="M4.5 15.5v2.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.3"/></svg></button>
-          <button id="newClip" class="quiet new-clip" aria-label="New clip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><span>New clip</span></button>
+          <button id="clipsView" class="tool" type="button" aria-label="Grid view" aria-pressed="false" aria-controls="clips" title="Switch to grid view" data-i18n-aria="Grid view" data-i18n-title="Switch to grid view"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+          <button id="newBin" class="tool" aria-label="New bin" title="New bin, a folder for clips" data-i18n-aria="New bin" data-i18n-title="New bin, a folder for clips"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.2a1.7 1.7 0 0 1 1.7-1.7h3.9l2 2.1h7.7a1.7 1.7 0 0 1 1.7 1.7v7.5a1.7 1.7 0 0 1-1.7 1.7H5.2a1.7 1.7 0 0 1-1.7-1.7z"/><path d="M12 10.6v5M9.5 13.1h5"/></svg></button>
+          <button id="importClip" class="tool" aria-label="Import" title="Import a video or a picture" data-i18n-aria="Import" data-i18n-title="Import a video or a picture"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10.5M8 11l4 4 4-4"/><path d="M4.5 15.5v2.3a1.7 1.7 0 0 0 1.7 1.7h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.3"/></svg></button>
+          <button id="newClip" class="quiet new-clip" aria-label="New clip" data-i18n-aria="New clip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg><span data-i18n="New clip">New clip</span></button>
         </div>
       </div>
       <div id="clips" class="clips"></div>
-      <div class="panel-head cast-head"><h2><button class="collection-toggle" id="castToggle" type="button" aria-controls="cast" aria-expanded="true">Cast</button></h2><div class="head-tools"><button id="castAdd" class="quiet menu-button" aria-haspopup="menu" popovertarget="castMenu">Add<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button></div></div>
-      <div id="castMenu" class="menu" popover role="menu" aria-label="Add to the cast">
-        <button id="addCast" role="menuitem"><b>Add reference</b><span>A picture of a person, a product or a place to keep the same in every clip</span></button>
-        <button id="addVoice" role="menuitem"><b>Add voice</b><span>A voice with no picture, such as a narrator</span></button>
-        <button id="addFromCatalog" role="menuitem"><b>From the catalog</b><span>Someone you saved in another project, with their pictures and voice</span></button>
-        <button id="addRefmod" role="menuitem" hidden><b>Add RefMod</b><span>A cast member from a RefMod, a reference saved with the ComfyUI-MiniMaxH3Mod pack</span></button>
+      <div class="panel-head cast-head"><h2><button class="collection-toggle" id="castToggle" type="button" aria-controls="cast" aria-expanded="true"><span data-i18n="Cast">Cast</span></button></h2><div class="head-tools"><button id="castAdd" class="quiet menu-button" aria-haspopup="menu" popovertarget="castMenu"><span data-i18n="Add">Add</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button></div></div>
+      <div id="castMenu" class="menu" popover role="menu" aria-label="Add to the cast" data-i18n-aria="Add to the cast">
+        <button id="addCast" role="menuitem"><b data-i18n="Add reference">Add reference</b><span data-i18n="A picture of a person, a product or a place to keep the same in every clip">A picture of a person, a product or a place to keep the same in every clip</span></button>
+        <button id="addVoice" role="menuitem"><b data-i18n="Add voice">Add voice</b><span data-i18n="A voice with no picture, such as a narrator">A voice with no picture, such as a narrator</span></button>
+        <button id="addFromCatalog" role="menuitem"><b data-i18n="From the catalog">From the catalog</b><span data-i18n="Someone you saved in another project, with their pictures and voice">Someone you saved in another project, with their pictures and voice</span></button>
+        <button id="addRefmod" role="menuitem" hidden><b data-i18n="Add RefMod">Add RefMod</b><span data-i18n="A cast member from a RefMod, a reference saved with the ComfyUI-MiniMaxH3Mod pack">A cast member from a RefMod, a reference saved with the ComfyUI-MiniMaxH3Mod pack</span></button>
       </div>
       <div id="cast" class="cast"></div>
       <input id="castFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
@@ -195,8 +200,8 @@
             <div class="playback-range" role="group" aria-label="Playback In and Out">
               <span class="in-viewer-popover viewer-tool-label">Playback range</span>
               <div class="range-actions">
-                <button id="markIn" class="quiet" aria-label="Mark In" title="Mark In at the playhead (I)"><span class="in-viewer-popover">Mark </span>In</button>
-                <button id="markOut" class="quiet" aria-label="Mark Out" title="Mark Out after this frame (O)"><span class="in-viewer-popover">Mark </span>Out</button>
+                <button id="markIn" class="quiet" aria-label="Mark In" title="Mark In at the playhead (I)"><span class="in-viewer-popover">Mark </span><span data-i18n="In">In</span></button>
+                <button id="markOut" class="quiet" aria-label="Mark Out" title="Mark Out after this frame (O)"><span class="in-viewer-popover">Mark </span><span data-i18n="Out">Out</span></button>
                 <button id="clearRange" class="icon" aria-label="Clear In and Out" title="Clear In and Out" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
               </div>
               <span id="rangeLabel" class="range-label" hidden></span>
@@ -400,36 +405,36 @@
     </section>
   </main>
 
-  <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize the timeline" tabindex="0"></div>
+  <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize the timeline" data-i18n-aria="Resize the timeline" tabindex="0"></div>
 
-  <section class="timeline" id="timeline" aria-label="Timeline" tabindex="-1">
+  <section class="timeline" id="timeline" aria-label="Timeline" data-i18n-aria="Timeline" tabindex="-1">
     <div class="tl-tools">
-      <div class="group" role="group" aria-label="Edit">
-        <button id="split" class="tool" aria-label="Split" data-tip="Split at the playhead (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v17"/><rect x="3.5" y="7.5" width="5" height="9" rx="1.5"/><rect x="15.5" y="7.5" width="5" height="9" rx="1.5"/></svg></button>
-        <button id="remove" class="tool" aria-label="Remove" data-tip="Remove from the timeline (Delete)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6.5" width="16" height="11" rx="1.5"/><path d="M10 10l4 4M14 10l-4 4"/></svg></button>
-        <button id="ripple" class="tool" aria-label="Ripple delete" data-tip="Remove and close the space (Shift+Delete)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="9.5" height="11" rx="1.5"/><path d="M6.6 10.3l3.4 3.4M10 10.3l-3.4 3.4"/><path d="M21 12h-5M18.2 9.6L15.8 12l2.4 2.4"/></svg></button>
-        <button id="closeGap" class="tool" aria-label="Close gap" data-tip="Close the selected gap (Delete)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5v11M20 6.5v11"/><path d="M6.5 12H11M9 9.8l2.2 2.2L9 14.2"/><path d="M17.5 12H13M15 9.8L12.8 12l2.2 2.2"/></svg></button>
+      <div class="group" role="group" aria-label="Edit" data-i18n-aria="Edit">
+        <button id="split" class="tool" aria-label="Split" data-i18n-aria="Split" data-tip="Split at the playhead (S)" data-i18n-tip="Split at the playhead (S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v17"/><rect x="3.5" y="7.5" width="5" height="9" rx="1.5"/><rect x="15.5" y="7.5" width="5" height="9" rx="1.5"/></svg></button>
+        <button id="remove" class="tool" aria-label="Remove" data-i18n-aria="Remove" data-tip="Remove from the timeline (Delete)" data-i18n-tip="Remove from the timeline (Delete)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6.5" width="16" height="11" rx="1.5"/><path d="M10 10l4 4M14 10l-4 4"/></svg></button>
+        <button id="ripple" class="tool" aria-label="Ripple delete" data-i18n-aria="Ripple delete" data-tip="Remove and close the space (Shift+Delete)" data-i18n-tip="Remove and close the space (Shift+Delete)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6.5" width="9.5" height="11" rx="1.5"/><path d="M6.6 10.3l3.4 3.4M10 10.3l-3.4 3.4"/><path d="M21 12h-5M18.2 9.6L15.8 12l2.4 2.4"/></svg></button>
+        <button id="closeGap" class="tool" aria-label="Close gap" data-i18n-aria="Close gap" data-tip="Close the selected gap (Delete)" data-i18n-tip="Close the selected gap (Delete)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5v11M20 6.5v11"/><path d="M6.5 12H11M9 9.8l2.2 2.2L9 14.2"/><path d="M17.5 12H13M15 9.8L12.8 12l2.2 2.2"/></svg></button>
       </div>
-      <button id="generate" class="quiet menu-button" aria-haspopup="menu" popovertarget="generateMenu">Generate<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button>
-      <div id="generateMenu" class="menu" popover role="menu" aria-label="Generate from the selected clip">
-        <button id="editWithPrompt" role="menuitem"><b>Edit with prompt</b><span>Generate a new take from the selected video</span></button>
-        <button id="motionTransfer" role="menuitem"><b>Motion transfer</b><span>Have a character perform the movement in the selected video</span></button>
-        <button id="extendBack" role="menuitem"><b>Extend back</b><span>Generate what happens before the selected clip</span></button>
-        <button id="extendForward" role="menuitem"><b>Extend forward</b><span>Generate what happens after the selected clip</span></button>
-        <button id="bridge" role="menuitem"><b>Bridge to next</b><span>Generate what leads from the selected clip into the start of the next one</span></button>
-        <button id="bridgeHold" role="menuitem"><b>Bridge into its movement</b><span>The same, holding more of the next clip's start: for a clip that starts in mid-movement</span></button>
-        <button id="merge" role="menuitem"><b>Merge with next</b><span>Replace the join with a generated crossing, keeping the scene's length</span></button>
+      <button id="generate" class="quiet menu-button" aria-haspopup="menu" popovertarget="generateMenu"><span data-i18n="Generate">Generate</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></button>
+      <div id="generateMenu" class="menu" popover role="menu" aria-label="Generate from the selected clip" data-i18n-aria="Generate from the selected clip">
+        <button id="editWithPrompt" role="menuitem"><b data-i18n="Edit with prompt">Edit with prompt</b><span data-i18n="Generate a new take from the selected video">Generate a new take from the selected video</span></button>
+        <button id="motionTransfer" role="menuitem"><b data-i18n="Motion transfer">Motion transfer</b><span data-i18n="Have a character perform the movement in the selected video">Have a character perform the movement in the selected video</span></button>
+        <button id="extendBack" role="menuitem"><b data-i18n="Extend back">Extend back</b><span data-i18n="Generate what happens before the selected clip">Generate what happens before the selected clip</span></button>
+        <button id="extendForward" role="menuitem"><b data-i18n="Extend forward">Extend forward</b><span data-i18n="Generate what happens after the selected clip">Generate what happens after the selected clip</span></button>
+        <button id="bridge" role="menuitem"><b data-i18n="Bridge to next">Bridge to next</b><span data-i18n="Generate what leads from the selected clip into the start of the next one">Generate what leads from the selected clip into the start of the next one</span></button>
+        <button id="bridgeHold" role="menuitem"><b data-i18n="Bridge into its movement">Bridge into its movement</b><span data-i18n="The same, holding more of the next clip's start: for a clip that starts in mid-movement">The same, holding more of the next clip's start: for a clip that starts in mid-movement</span></button>
+        <button id="merge" role="menuitem"><b data-i18n="Merge with next">Merge with next</b><span data-i18n="Replace the join with a generated crossing, keeping the scene's length">Replace the join with a generated crossing, keeping the scene's length</span></button>
       </div>
-      <button id="addSound" class="quiet" title="Lay music, narration or another sound under the cut, on a lane of its own">Add sound</button>
-      <button id="addEffect" class="quiet" title="Add a clip drawn by code on the VFX lane, over the picture at the playhead">Add VFX</button>
-      <button id="addStyleMarker" class="quiet" title="Blend styles within one generated clip (experimental)">Style marker</button>
-      <button id="rate" class="quiet" title="Rate a range of the cut against a rubric with Gemini. Mark a range with I and O, or Shift-drag on the ruler">Rate</button>
+      <button id="addSound" class="quiet" title="Lay music, narration or another sound under the cut, on a lane of its own" data-i18n-title="Lay music, narration or another sound under the cut, on a lane of its own"><span data-i18n="Add sound">Add sound</span></button>
+      <button id="addEffect" class="quiet" title="Add a clip drawn by code on the VFX lane, over the picture at the playhead" data-i18n-title="Add a clip drawn by code on the VFX lane, over the picture at the playhead"><span data-i18n="Add VFX">Add VFX</span></button>
+      <button id="addStyleMarker" class="quiet" title="Blend styles within one generated clip (experimental)" data-i18n-title="Blend styles within one generated clip (experimental)"><span data-i18n="Style marker">Style marker</span></button>
+      <button id="rate" class="quiet" title="Rate a range of the cut against a rubric with Gemini. Mark a range with I and O, or Shift-drag on the ruler" data-i18n-title="Rate a range of the cut against a rubric with Gemini. Mark a range with I and O, or Shift-drag on the ruler"><span data-i18n="Rate">Rate</span></button>
       <div class="spacer"></div>
-      <button id="fit" class="quiet" title="Show the whole scene (\)">Fit</button>
-      <label class="zoom">Zoom <input id="zoom" type="range" min="0.1" max="12" step="0.1" value="3"></label>
+      <button id="fit" class="quiet" title="Show the whole scene (\)" data-i18n-title="Show the whole scene (\)"><span data-i18n="Fit">Fit</span></button>
+      <label class="zoom"><span data-i18n="Zoom">Zoom</span> <input id="zoom" type="range" min="0.1" max="12" step="0.1" value="3"></label>
     </div>
     <div class="tl-body" id="tlBody">
-      <div class="tl-heads"><div class="tl-head ruler-head"></div><div class="tl-head" title="Experimental style blends inside generated clips">Look</div><div class="tl-head" title="Clips drawn by code, over the picture below them">VFX</div><div class="tl-head">Picture</div><div class="tl-head" id="pictureSoundHead">Sound</div></div>
+      <div class="tl-heads"><div class="tl-head ruler-head"></div><div class="tl-head" title="Experimental style blends inside generated clips" data-i18n="Look" data-i18n-title="Experimental style blends inside generated clips">Look</div><div class="tl-head" title="Clips drawn by code, over the picture below them" data-i18n="VFX" data-i18n-title="Clips drawn by code, over the picture below them">VFX</div><div class="tl-head" data-i18n="Picture">Picture</div><div class="tl-head" id="pictureSoundHead">Sound</div></div>
       <div class="tl-scroll" id="tlScroll">
         <div class="tl-content" id="tlContent">
           <div class="ruler" id="ruler"></div>
@@ -437,7 +442,7 @@
           <div class="lane x" id="laneX"></div>
           <div class="lane v" id="laneV"></div>
           <div class="lane a" id="laneA"></div>
-          <div class="range" id="range" hidden><span class="range-in">In</span><span class="range-out">Out</span></div>
+          <div class="range" id="range" hidden><span class="range-in" data-i18n="In">In</span><span class="range-out" data-i18n="Out">Out</span></div>
           <div class="drop-line" id="dropLine" hidden><span id="dropLineTime"></span></div>
           <div class="playhead" id="playhead"></div>
         </div>

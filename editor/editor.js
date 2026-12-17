@@ -28,19 +28,19 @@ const MOTION_MAX_SECONDS = 30;
 
 function stageForNode(node) {
   const key = String(node || "");
-  if (STAGES[key]) return STAGES[key];
+  if (STAGES[key]) return i18n.t(STAGES[key]);
   const id = Number(key);
   if (Number.isInteger(id) && id >= 320) {
     const win = Math.floor((id - 300) / 20) + 1;
     const offset = (id - 300) % 20;
-    if (offset === 0) return "Slicing window " + win;
-    if (offset === 1) return "Slicing pose window " + win;
-    if (offset === 3) return "Preparing window " + win;
-    if (offset === 4) return "Locking relay window " + win;
-    if (offset === 5 && id >= 360) return "Refining 1088p window " + (Math.floor((id - 300) / 40) + 1);
-    if (offset === 6) return "Sampling window " + win;
-    if (offset === 7) return "Decoding window " + win;
-    if (offset === 8) return "Joining window " + win;
+    if (offset === 0) return i18n.t("Slicing window {n}", { n: win });
+    if (offset === 1) return i18n.t("Slicing pose window {n}", { n: win });
+    if (offset === 3) return i18n.t("Preparing window {n}", { n: win });
+    if (offset === 4) return i18n.t("Locking relay window {n}", { n: win });
+    if (offset === 5 && id >= 360) return i18n.t("Refining 1088p window {n}", { n: Math.floor((id - 300) / 40) + 1 });
+    if (offset === 6) return i18n.t("Sampling window {n}", { n: win });
+    if (offset === 7) return i18n.t("Decoding window {n}", { n: win });
+    if (offset === 8) return i18n.t("Joining window {n}", { n: win });
   }
   return "";
 }
@@ -73,6 +73,7 @@ import { installQueue } from "./queue.js";
 import { cropWindow, editCrop } from "./crop.js";
 import * as writer from "./writer.js";
 import * as readlang from "./readlang.js";
+import * as i18n from "./i18n.js";
 import { curveLevel, soundEnvelope, resumeSoundMixer, setMediaLevel, setSoundLevel, disconnectSound } from "./sound-envelope.js?v=track";
 
 const state = {
@@ -932,7 +933,7 @@ function trackSection(clip) {
       save();
       renderInspector();
     });
-    hint.textContent = "The picture is made to this sound, and the take keeps it exactly. Extend forward to carry on with the next part of the track.";
+    hint.textContent = i18n.t("The picture is made to this sound, and the take keeps it exactly. Extend forward to carry on with the next part of the track.");
   } else {
     button("Use a sound file", async () => {
       const file = await pickFile($("voiceFile"));
@@ -947,7 +948,7 @@ function trackSection(clip) {
         toast(error.message, true);
       }
     });
-    hint.textContent = "Hold a recorded track, such as a narration, and the picture is made to it, lips and all.";
+    hint.textContent = i18n.t("Hold a recorded track, such as a narration, and the picture is made to it, lips and all.");
   }
   box.append(ways, hint);
   return [box];
@@ -991,7 +992,7 @@ function voiceSection(person) {
   const langRow = document.createElement("label");
   langRow.className = "field";
   const langTitle = document.createElement("span");
-  langTitle.textContent = "Language they speak";
+  langTitle.textContent = i18n.t("Language they speak");
   const lang = document.createElement("select");
   for (const name of ["", "English", "Chinese", "Japanese", "Korean", "Spanish", "Portuguese", "French", "German"]) {
     const option = document.createElement("option");
@@ -1249,7 +1250,7 @@ function inputPicture(clip, key, asset, label) {
 
 function castPicker(clip) {
   const title = document.createElement("h3");
-  title.textContent = "Cast in this clip";
+  title.textContent = i18n.t("Cast in this clip");
   const picks = document.createElement("div");
   picks.className = "picks";
   const pictured = state.project.cast.filter((p) => p.file || p.refmod);
@@ -1340,7 +1341,7 @@ function clipLineRow(clip, line, index) {
   const speakerWrap = document.createElement("label");
   speakerWrap.className = "field";
   const speakerTitle = document.createElement("span");
-  speakerTitle.textContent = "Who speaks";
+  speakerTitle.textContent = i18n.t("Who speaks");
   const speaker = document.createElement("input");
   speaker.type = "text";
   speaker.placeholder = "@" + ((state.project.cast || [])[0] || {}).name + " or free text";
@@ -1353,7 +1354,7 @@ function clipLineRow(clip, line, index) {
   const langWrap = document.createElement("label");
   langWrap.className = "field";
   const langTitle = document.createElement("span");
-  langTitle.textContent = "Language";
+  langTitle.textContent = i18n.t("Language");
   const lang = document.createElement("select");
   for (const name of LINE_LANGUAGES) {
     const option = document.createElement("option");
@@ -1372,8 +1373,8 @@ function clipLineRow(clip, line, index) {
 
   const drop = document.createElement("button");
   drop.className = "quiet line-drop";
-  drop.textContent = "×";
-  drop.title = "Remove this line";
+  drop.textContent = i18n.t("×");
+  drop.title = i18n.t("Remove this line");
   drop.addEventListener("click", () => {
     checkpoint();
     clip.lines = clip.lines.filter((other) => other !== line);
@@ -1400,7 +1401,7 @@ function linesSection(clip) {
   ways.className = "ways";
   const add = document.createElement("button");
   add.className = "quiet";
-  add.textContent = "+ Add a line";
+  add.textContent = i18n.t("+ Add a line");
   add.disabled = clip.lines.length >= MAX_CLIP_LINES;
   add.title = add.disabled ? "A clip speaks at most " + MAX_CLIP_LINES + " lines."
     : "Another voice takes line S" + (clip.lines.length + 1) + ".";
@@ -1412,8 +1413,8 @@ function linesSection(clip) {
   });
   const back = document.createElement("button");
   back.className = "quiet";
-  back.textContent = "Back to one speaker";
-  back.title = "The first line becomes Who speaks and What they say; the rest are dropped.";
+  back.textContent = i18n.t("Back to one speaker");
+  back.title = i18n.t("The first line becomes Who speaks and What they say; the rest are dropped.");
   back.addEventListener("click", () => joinClipLines(clip));
   ways.append(add, back);
   box.append(ways);
@@ -1729,7 +1730,7 @@ const castMention = (() => {
     menu.className = "menu cast-mention-menu";
     menu.setAttribute("popover", "manual");
     menu.setAttribute("role", "listbox");
-    menu.setAttribute("aria-label", "Cast members");
+    menu.setAttribute("aria-label", i18n.t("Cast members"));
     menu.addEventListener("mousedown", (event) => event.preventDefault());
     document.body.append(menu);
     return menu;
@@ -1772,7 +1773,7 @@ const castMention = (() => {
     mirror.style.overflowWrap = isArea ? "break-word" : "normal";
     mirror.textContent = el.value.slice(0, pos);
     const mark = document.createElement("span");
-    mark.textContent = "\u200b";
+    mark.textContent = i18n.t("\u200b");
     mirror.append(mark);
     const rect = el.getBoundingClientRect();
     const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.4 || 18;
@@ -1885,12 +1886,12 @@ const castMention = (() => {
       if (mode === "voice" && person.voice) {
         const pill = document.createElement("span");
         pill.className = "cast-mention-tag voice";
-        pill.textContent = "Voice";
+        pill.textContent = i18n.t("Voice");
         btn.append(pill);
       } else if (inClip.has(person.id)) {
         const pill = document.createElement("span");
         pill.className = "cast-mention-tag in-shot";
-        pill.textContent = "In shot";
+        pill.textContent = i18n.t("In shot");
         btn.append(pill);
       }
 
@@ -2045,7 +2046,7 @@ function openRefmodPicker() {
     filter.type = "search";
     filter.className = "refmod-search";
     filter.placeholder = "Filter RefMods…";
-    filter.setAttribute("aria-label", "Filter RefMods");
+    filter.setAttribute("aria-label", i18n.t("Filter RefMods"));
     filter.value = query;
     const count = document.createElement("span");
     count.className = "refmod-picker-count";
@@ -2883,7 +2884,7 @@ function openPerson(id) {
       previewBtn.className = "cast-stage-preview";
       previewBtn.dataset.key = "Inspect active picture";
       previewBtn.setAttribute("aria-label", "Enlarge and inspect " + (selectedIndex === 0 ? "main picture" : "picture " + (selectedIndex + 1)));
-      previewBtn.title = "Click to inspect full size";
+      previewBtn.title = i18n.t("Click to inspect full size");
       const heroImg = document.createElement("img");
       heroImg.src = assetUrl(active);
       heroImg.alt = person.name + (selectedIndex === 0 ? " (main picture)" : " (picture " + (selectedIndex + 1) + ")");
@@ -2913,7 +2914,7 @@ function openPerson(id) {
       inspectBtn.type = "button";
       inspectBtn.className = "quiet small";
       inspectBtn.append(icon("expand"), "Inspect");
-      inspectBtn.title = "Open zoomable full-size inspector";
+      inspectBtn.title = i18n.t("Open zoomable full-size inspector");
       inspectBtn.addEventListener("click", () => previewBtn.click());
 
       const replaceBtn = document.createElement("button");
@@ -2921,7 +2922,7 @@ function openPerson(id) {
       replaceBtn.className = "quiet small";
       replaceBtn.dataset.key = "Replace active picture";
       replaceBtn.append(icon("swap"), "Replace");
-      replaceBtn.title = "Replace this picture while keeping its order and view tag";
+      replaceBtn.title = i18n.t("Replace this picture while keeping its order and view tag");
       replaceBtn.addEventListener("click", () => replacePersonPicture(person, selectedIndex));
 
       barLeft.append(inspectBtn, replaceBtn);
@@ -2931,7 +2932,7 @@ function openPerson(id) {
         mainBtn.type = "button";
         mainBtn.className = "quiet small";
         mainBtn.append(icon("star"), "Make main");
-        mainBtn.title = "Move this picture to #1 Main";
+        mainBtn.title = i18n.t("Move this picture to #1 Main");
         mainBtn.addEventListener("click", () => {
           checkpoint();
           if (promoteCastPicture(person, selectedIndex)) {
@@ -2992,7 +2993,7 @@ function openPerson(id) {
       const strip = document.createElement("div");
       strip.className = "cast-strip";
       strip.setAttribute("role", "list");
-      strip.setAttribute("aria-label", "Reference pictures in priority order");
+      strip.setAttribute("aria-label", i18n.t("Reference pictures in priority order"));
 
       const clearDropMarks = () => {
         for (const el of strip.querySelectorAll(".cast-tile")) el.classList.remove("drop-before", "drop-after");
@@ -3045,7 +3046,7 @@ function openPerson(id) {
         const qZoom = document.createElement("button");
         qZoom.type = "button";
         qZoom.className = "cast-tile-act";
-        qZoom.title = "Inspect full size";
+        qZoom.title = i18n.t("Inspect full size");
         qZoom.setAttribute("aria-label", "Inspect picture " + (idx + 1));
         qZoom.append(icon("expand"));
         qZoom.addEventListener("click", (event) => {
@@ -3062,7 +3063,7 @@ function openPerson(id) {
         const qReplace = document.createElement("button");
         qReplace.type = "button";
         qReplace.className = "cast-tile-act";
-        qReplace.title = "Replace this picture";
+        qReplace.title = i18n.t("Replace this picture");
         qReplace.setAttribute("aria-label", "Replace picture " + (idx + 1));
         qReplace.append(icon("swap"));
         qReplace.addEventListener("click", (event) => {
@@ -3077,7 +3078,7 @@ function openPerson(id) {
           const qRemove = document.createElement("button");
           qRemove.type = "button";
           qRemove.className = "cast-tile-act danger";
-          qRemove.title = "Remove this picture";
+          qRemove.title = i18n.t("Remove this picture");
           qRemove.setAttribute("aria-label", "Remove picture " + (idx + 1));
           qRemove.append(icon("close"));
           qRemove.addEventListener("click", (event) => {
@@ -3159,7 +3160,7 @@ function openPerson(id) {
         addTile.type = "button";
         addTile.className = "cast-tile-add";
         addTile.disabled = Boolean(uploading);
-        addTile.title = "Add more pictures, or drop PNG/JPEG/WebP files here";
+        addTile.title = i18n.t("Add more pictures, or drop PNG/JPEG/WebP files here");
         addTile.append(icon("plus"), Object.assign(document.createElement("span"), { textContent: uploading ? "Adding…" : "Add or drop" }));
         addTile.addEventListener("click", triggerAddFiles);
         strip.append(addTile);
@@ -3168,14 +3169,14 @@ function openPerson(id) {
       const libTile = document.createElement("button");
       libTile.type = "button";
       libTile.className = "cast-tile-add";
-      libTile.title = "Take a picture or a voice from the asset library";
-      libTile.append(icon("layers"), Object.assign(document.createElement("span"), { textContent: "From the library" }));
+      libTile.title = i18n.t("Take a picture or a voice from the asset library");
+      libTile.append(icon("layers"), Object.assign(document.createElement("span"), { textContent: i18n.t("From the library")}));
       libTile.addEventListener("click", () => openAssets({ person }));
       strip.append(libTile);
 
       const budgetHint = document.createElement("p");
       budgetHint.className = "hint cast-budget-hint";
-      budgetHint.textContent = "Main picture leads every shot; up to 9 pictures are shared per shot. Drag tiles to reorder or drop image files anywhere here.";
+      budgetHint.textContent = i18n.t("Main picture leads every shot; up to 9 pictures are shared per shot. Drag tiles to reorder or drop image files anywhere here.");
 
       refSection.append(stage, strip, budgetHint);
     } else {
@@ -3183,7 +3184,7 @@ function openPerson(id) {
       emptyDrop.className = "cast-empty-drop";
       emptyDrop.append(
         icon("picture"),
-        Object.assign(document.createElement("b"), { textContent: "No reference pictures yet" }),
+        Object.assign(document.createElement("b"), { textContent: i18n.t("No reference pictures yet")}),
         Object.assign(document.createElement("span"), { textContent: "Drop PNG, JPEG or WebP files here, or add up to " + CAST_PICTURES + " pictures." }),
       );
       const emptyAddBtn = document.createElement("button");
@@ -3196,7 +3197,7 @@ function openPerson(id) {
       const libBtn = document.createElement("button");
       libBtn.type = "button";
       libBtn.className = "quiet";
-      libBtn.textContent = "From the library";
+      libBtn.textContent = i18n.t("From the library");
       libBtn.addEventListener("click", () => openAssets({ person }));
       emptyDrop.append(libBtn);
       refSection.append(emptyDrop);
@@ -3247,7 +3248,7 @@ function openPerson(id) {
       const descId = "castDesc_" + id;
       const descLabel = document.createElement("label");
       descLabel.htmlFor = descId;
-      descLabel.textContent = "What they look like";
+      descLabel.textContent = i18n.t("What they look like");
 
       const aiTools = document.createElement("span");
       aiTools.className = "cast-ai-tools";
@@ -3266,7 +3267,7 @@ function openPerson(id) {
       const modelBtn = document.createElement("button");
       modelBtn.type = "button";
       modelBtn.className = "icon-btn quiet cast-model-btn";
-      modelBtn.setAttribute("aria-label", "Choose language model");
+      modelBtn.setAttribute("aria-label", i18n.t("Choose language model"));
       modelBtn.title = writer.ready() ? "Language model: " + writer.settings().model + " (click to change)" : "Set up language model";
       modelBtn.append(icon("settings"));
       modelBtn.addEventListener("click", () => openWriterSetup(() => redraw()));
@@ -3317,7 +3318,7 @@ function openPerson(id) {
         const setupBtn = document.createElement("button");
         setupBtn.type = "button";
         setupBtn.className = "quiet small";
-        setupBtn.textContent = "Model setup";
+        setupBtn.textContent = i18n.t("Model setup");
         setupBtn.addEventListener("click", () => openWriterSetup(() => redraw()));
         statusRow.append(setupBtn);
       }
@@ -3329,7 +3330,7 @@ function openPerson(id) {
       preview.className = "cast-ai-preview";
       const head = document.createElement("div");
       head.className = "cast-ai-preview-head";
-      head.append(icon("sparkle"), Object.assign(document.createElement("span"), { textContent: "Suggested description" }));
+      head.append(icon("sparkle"), Object.assign(document.createElement("span"), { textContent: i18n.t("Suggested description")}));
       const body = document.createElement("p");
       body.className = "cast-ai-preview-text";
       body.textContent = aiState.suggestion;
@@ -3339,7 +3340,7 @@ function openPerson(id) {
       const useBtn = document.createElement("button");
       useBtn.type = "button";
       useBtn.className = "primary small";
-      useBtn.textContent = "Replace description";
+      useBtn.textContent = i18n.t("Replace description");
       useBtn.addEventListener("click", () => {
         const livePerson = live();
         if (!livePerson) return;
@@ -3355,7 +3356,7 @@ function openPerson(id) {
       const appendBtn = document.createElement("button");
       appendBtn.type = "button";
       appendBtn.className = "quiet small";
-      appendBtn.textContent = "Append";
+      appendBtn.textContent = i18n.t("Append");
       appendBtn.addEventListener("click", () => {
         const livePerson = live();
         if (!livePerson) return;
@@ -3372,14 +3373,14 @@ function openPerson(id) {
       const retryBtn = document.createElement("button");
       retryBtn.type = "button";
       retryBtn.className = "quiet small";
-      retryBtn.textContent = "Try again";
+      retryBtn.textContent = i18n.t("Try again");
       retryBtn.disabled = aiState.busy;
       retryBtn.addEventListener("click", () => runDescribe());
 
       const discardBtn = document.createElement("button");
       discardBtn.type = "button";
       discardBtn.className = "quiet small";
-      discardBtn.textContent = "Discard";
+      discardBtn.textContent = i18n.t("Discard");
       discardBtn.addEventListener("click", () => {
         aiState.suggestion = "";
         aiState.status = "";
@@ -3598,19 +3599,19 @@ function selectClip(clipId, itemId = null) {
 function clipStatus(clip) {
   const job = jobFor(clip.id);
   if (job) {
-    if (state.running !== job) return { kind: "live", text: "Queued" };
-    return { kind: "live", text: job.max ? "Rendering " + Math.round((job.progress || 0) * 100) + "%" : "Rendering" };
+    if (state.running !== job) return { kind: "live", text: i18n.t("Queued") };
+    return { kind: "live", text: job.max ? i18n.t("Rendering {n}%", { n: Math.round((job.progress || 0) * 100) }) : i18n.t("Rendering") };
   }
-  if (clip.error) return { kind: "danger", text: "Render failed" };
-  if (!clip.takes.length) return { kind: "muted", text: "Not rendered" };
+  if (clip.error) return { kind: "danger", text: i18n.t("Render failed") };
+  if (!clip.takes.length) return { kind: "muted", text: i18n.t("Not rendered") };
   const take = activeTake(clip);
-  if (clip.kind === "footage" && !take?.edit && take?.quality !== "draft" && !take?.final_ranges?.length) return { kind: "", text: "Footage" };
-  if (isStale(clip)) return { kind: "danger", text: "Source changed" };
-  const quality = take.upscaled ? "Upscaled"
-    : take.face_fixed ? "Face-fixed"
-    : take.quality === "final" && take.final_ranges?.length ? "Partial final"
-    : take.quality === "final" ? "Final" : "Draft";
-  return { kind: "", text: clip.takes.length > 1 ? quality + ", take " + (clip.takes.indexOf(take) + 1) + " of " + clip.takes.length : quality };
+  if (clip.kind === "footage" && !take?.edit && take?.quality !== "draft" && !take?.final_ranges?.length) return { kind: "", text: i18n.t("Footage") };
+  if (isStale(clip)) return { kind: "danger", text: i18n.t("Source changed") };
+  const quality = take.upscaled ? i18n.t("Upscaled")
+    : take.face_fixed ? i18n.t("Face-fixed")
+    : take.quality === "final" && take.final_ranges?.length ? i18n.t("Partial final")
+    : take.quality === "final" ? i18n.t("Final") : i18n.t("Draft");
+  return { kind: "", text: clip.takes.length > 1 ? i18n.t("{quality}, take {n} of {m}", { quality, n: clip.takes.indexOf(take) + 1, m: clip.takes.length }) : quality };
 }
 
 function clipSeconds(clip) {
@@ -3775,8 +3776,8 @@ function deleteClip(clip) {
 function trashButton(label, onClick) {
   const button = document.createElement("button");
   button.className = "icon delete";
-  button.setAttribute("aria-label", label);
-  button.title = label;
+  button.setAttribute("aria-label", i18n.t(label));
+  button.title = i18n.t(label);
   button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="M6.5 7l.8 11.6a1.6 1.6 0 0 0 1.6 1.4h6.2a1.6 1.6 0 0 0 1.6-1.4L17.5 7"/><path d="M10.2 10.8v5.6M13.8 10.8v5.6"/></svg>';
   button.addEventListener("click", onClick);
   return button;
@@ -3834,8 +3835,8 @@ function iconButton(name, label, run, kind = "quiet") {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "icon-btn " + kind;
-  button.setAttribute("aria-label", label);
-  button.title = label;
+  button.setAttribute("aria-label", i18n.t(label));
+  button.title = i18n.t(label);
   button.append(icon(name));
   button.addEventListener("click", run);
   return button;
@@ -3847,7 +3848,7 @@ function settingRow(iconName, label, value, run, action = "Edit", tip = "") {
   row.className = "setting-row";
   const name = document.createElement("span");
   name.className = "setting-name";
-  name.append(icon(iconName), label);
+  name.append(icon(iconName), typeof label === "string" ? i18n.t(label) : label);
   const now = document.createElement("span");
   now.className = "setting-value";
   now.textContent = value;
@@ -3855,10 +3856,10 @@ function settingRow(iconName, label, value, run, action = "Edit", tip = "") {
   const open = document.createElement("button");
   open.type = "button";
   open.className = "quiet small";
-  open.textContent = action;
+  open.textContent = i18n.t(action);
   open.dataset.key = label + " " + action;
-  open.setAttribute("aria-label", tip || action + " " + label.toLowerCase());
-  if (tip) open.title = tip;
+  open.setAttribute("aria-label", tip ? i18n.t(tip) : i18n.t(action) + " " + String(label).toLowerCase());
+  if (tip) open.title = i18n.t(tip);
   open.addEventListener("click", run);
   row.append(name, now, open);
   return row;
@@ -4104,6 +4105,7 @@ function openAssets(options = {}) {
   const person = options.person || null;
   let scope = "global";
   let removing = null;
+  let editing = null;
   const livePerson = () => (state.project.cast || []).find((c) => c.id === person?.id) || null;
   const current = () => (scope === "global" ? state.assets || [] : state.project.assets || []);
   const applyPicked = (row) => {
@@ -4135,7 +4137,7 @@ function openAssets(options = {}) {
       tab.type = "button";
       tab.className = (scope === val ? "primary" : "quiet") + " small";
       tab.textContent = label;
-      tab.addEventListener("click", () => { scope = val; removing = null; drawPanelDialog(); });
+      tab.addEventListener("click", () => { scope = val; removing = null; editing = null; drawPanelDialog(); });
       tabs.append(tab);
     }
     if (!person) {
@@ -4160,6 +4162,49 @@ function openAssets(options = {}) {
       return parts;
     }
     const clip = (state.project.clips || []).find((c) => c.id === state.clip) || null;
+    const tagText = (row) => (row.tags || []).join(", ");
+    const keepTags = async (row, value) => {
+      const tags = value.split(",").map((t) => t.trim()).filter(Boolean);
+      editing = null;
+      try {
+        if (scope === "global") {
+          state.assets = (await postJson("/assets/update", { id: row.id, tags })).assets || [];
+        } else {
+          if (tags.length) row.tags = tags;
+          else delete row.tags;
+          save();
+        }
+      } catch (error) {
+        toast(error.message, true);
+      }
+      drawPanelDialog();
+    };
+    const assetFacts = (row) => {
+      if (editing === row.id) {
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "tag-edit";
+        input.value = tagText(row);
+        input.placeholder = "tags, separated by commas";
+        input.setAttribute("aria-label", "Edit the tags");
+        let kept = false;
+        const keep = () => { if (!kept) { kept = true; keepTags(row, input.value); } };
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") { event.preventDefault(); keep(); }
+          else if (event.key === "Escape") { event.preventDefault(); editing = null; drawPanelDialog(); }
+        });
+        input.addEventListener("blur", keep);
+        setTimeout(() => { input.focus(); input.select(); }, 0);
+        return input;
+      }
+      const facts = document.createElement("button");
+      facts.type = "button";
+      facts.className = "catalog-facts tag-edit";
+      facts.title = "Edit the tags";
+      facts.textContent = row.kind + (tagText(row) ? " · " + tagText(row) : "");
+      facts.addEventListener("click", () => { editing = row.id; removing = null; drawPanelDialog(); });
+      return facts;
+    };
     const grid = document.createElement("div");
     grid.className = "catalog-grid";
     for (const row of list) {
@@ -4182,10 +4227,7 @@ function openAssets(options = {}) {
       text.className = "catalog-text";
       const name = document.createElement("b");
       name.textContent = row.file;
-      const facts = document.createElement("span");
-      facts.className = "catalog-facts";
-      facts.textContent = row.kind + ((row.tags || []).length ? " · " + row.tags.join(", ") : "");
-      text.append(name, facts);
+      text.append(name, assetFacts(row));
       const tools = document.createElement("div");
       tools.className = "catalog-tools";
       if (person) {
@@ -4342,7 +4384,7 @@ function binGroup(bin, inside) {
     else {
       const empty = document.createElement("p");
       empty.className = "empty";
-      empty.textContent = "Drag clips here.";
+      empty.textContent = i18n.t("Drag clips here.");
       body.append(empty);
     }
     group.append(body);
@@ -4392,7 +4434,7 @@ function clipRow(clip) {
   thumb.className = "thumb" + (take ? "" : " none");
   if (take) {
     thumb.classList.add("source-thumb");
-    thumb.title = "Scrub the thumbnail or click to open this frame in the viewer";
+    thumb.title = i18n.t("Scrub the thumbnail or click to open this frame in the viewer");
     const stamp = document.createElement("span");
     stamp.className = "skim-time";
     stamp.hidden = true;
@@ -4466,9 +4508,9 @@ function clipRow(clip) {
       const row = document.createElement("button");
       row.className = "clip-take";
       const label = document.createElement("span");
-      label.textContent = "Take " + (index + 1) + " · " + take.quality;
-      row.setAttribute("aria-label", "Append " + label.textContent + " from " + clip.name + " as a clip");
-      row.title = "Drag onto the timeline, or click to append this take as a clip";
+      label.textContent = i18n.t("Take {n} · {quality}", { n: index + 1, quality: take.quality });
+      row.setAttribute("aria-label", i18n.t("Append {take} from {clip} as a clip", { take: label.textContent, clip: clip.name }));
+      row.title = i18n.t("Drag onto the timeline, or click to append this take as a clip");
       row.append(label, icon("plus"));
       bindTakeDrag(row, clip, take);
       row.addEventListener("click", () => {
@@ -4497,11 +4539,11 @@ function field(label, value, onInput, { big = false, area = false, type = "text"
   const wrap = document.createElement("label");
   wrap.className = "field";
   const title = document.createElement("span");
-  title.textContent = label;
+  title.textContent = i18n.t(label);
   const input = document.createElement(area || big ? "textarea" : "input");
   if (big) input.className = "big";
   if (!area && !big) input.type = type;
-  if (placeholder) input.placeholder = placeholder;
+  if (placeholder) input.placeholder = i18n.t(placeholder);
   input.dataset.key = label;
   // A translatable field shows the cache's translation when there is one, and while one is on screen what is
   // typed edits the translation rather than the field (readlang.slot).
@@ -4522,7 +4564,7 @@ function dialogSection(title, children, iconName = "") {
   box.className = "section";
   const head = document.createElement("h3");
   if (iconName) head.append(icon(iconName));
-  head.append(title);
+  head.append(typeof title === "string" ? i18n.t(title) : title);
   box.append(head, ...children);
   return box;
 }
@@ -4553,7 +4595,7 @@ for (const id of ["clips", "cast"]) {
 function setClipsView(grid) {
   $("clips").dataset.view = grid ? "grid" : "list";
   $("clipsView").setAttribute("aria-pressed", String(grid));
-  $("clipsView").title = grid ? "Switch to list view" : "Switch to grid view";
+  $("clipsView").title = grid ? i18n.t("Switch to list view") : i18n.t("Switch to grid view");
 }
 
 let clipsView = "list";
@@ -4579,11 +4621,11 @@ function disclosure(title, open, note, children, iconName = "", key = title) {
   const summary = document.createElement("summary");
   summary.addEventListener("click", () => rememberSection(key, !box.open));
   if (iconName) summary.append(icon(iconName));
-  summary.append(title);
+  summary.append(typeof title === "string" ? i18n.t(title) : title);
   if (note) {
     const filled = document.createElement("span");
     filled.className = "filled";
-    filled.textContent = note;
+    filled.textContent = i18n.t(note);
     summary.append(filled);
   }
   box.append(summary, ...children);
@@ -6196,8 +6238,8 @@ function formatOptions(select, current) {
   const labels = { "16:9": "Wide, 16:9", "9:16": "Vertical, 9:16", "1:1": "Square, 1:1" };
   const presets = [...(state.formatPresets || Object.keys(labels))];
   if (!presets.includes(current)) presets.push(current);
-  select.replaceChildren(...presets.map((format) => new Option(labels[format] || format, format)),
-    new Option("Custom ratio…", "custom"));
+  select.replaceChildren(...presets.map((format) => new Option(i18n.t(labels[format]) || format, format)),
+    new Option(i18n.t("Custom ratio…"), "custom"));
   select.value = current;
 }
 
@@ -6224,7 +6266,7 @@ function renderScene(panel, selected = false) {
   const head = document.createElement("div");
   head.className = "inspector-head";
   const title = document.createElement("h2");
-  title.textContent = "Project";
+  title.textContent = i18n.t("Project");
   // What the project holds, in one line at the top, where it used to be a section at the bottom.
   const rendered = state.project.clips.filter((c) => c.takes.length).length;
   const clips = state.project.clips.length;
@@ -6244,7 +6286,7 @@ function renderScene(panel, selected = false) {
   const shape = document.createElement("label");
   shape.className = "choice";
   const shapeTitle = document.createElement("span");
-  shapeTitle.textContent = "Format";
+  shapeTitle.textContent = i18n.t("Format");
   const shapes = document.createElement("select");
   shapes.dataset.key = "Format";
   formatOptions(shapes, state.project.format || "16:9");
@@ -6253,7 +6295,7 @@ function renderScene(panel, selected = false) {
     if (format === "custom") {
       const folder = state.folder;
       shapes.value = state.project.format || "16:9";
-      const text = await ask({ title: "Custom aspect ratio", label: "Width : height", value: shapes.value,
+      const text = await ask({ title: i18n.t("Custom aspect ratio"), label: "Width : height", value: shapes.value,
         note: "Enter a ratio such as 5:4.", confirm: "Set format" });
       if (!text) return;
       try { format = (await fetchSize(text)).format; } catch (error) { toast(error.message, true); return; }
@@ -6267,7 +6309,7 @@ function renderScene(panel, selected = false) {
   shape.append(shapeTitle, shapes);
   const formatHint = document.createElement("p");
   formatHint.className = "hint";
-  formatHint.textContent = "New renders and imports use this ratio unless you set their dimensions. Export follows the widest take in the cut.";
+  formatHint.textContent = i18n.t("New renders and imports use this ratio unless you set their dimensions. Export follows the widest take in the cut.");
   // The folder this project's renders land in: the default place, unless it has a root of its own.
   const renderRoot = document.createElement("div");
   renderRoot.className = "render-root";
@@ -6279,10 +6321,10 @@ function renderScene(panel, selected = false) {
   const rootButton = document.createElement("button");
   rootButton.type = "button";
   rootButton.className = "quiet";
-  rootButton.textContent = "Move";
+  rootButton.textContent = i18n.t("Move");
   rootButton.addEventListener("click", async () => {
     const folder = state.folder;
-    const text = await ask({ title: "Render folder", label: "Folder for this project's renders",
+    const text = await ask({ title: i18n.t("Render folder"), label: "Folder for this project's renders",
       value: (state.roots || {})[folder] || "",
       note: "An absolute path. The whole project moves there; clear it to move back into the output folder.",
       confirm: "Move" });
@@ -6297,7 +6339,7 @@ function renderScene(panel, selected = false) {
   const model = document.createElement("label");
   model.className = "choice";
   const modelTitle = document.createElement("span");
-  modelTitle.textContent = "Model";
+  modelTitle.textContent = i18n.t("Model");
   const models = document.createElement("select");
   models.dataset.key = "Model";
   // A project that names no model renders with the first one installed, as the server does.
@@ -6314,7 +6356,7 @@ function renderScene(panel, selected = false) {
   modelHint.className = "hint";
   const describeModel = () => {
     const profile = profileOf(models.value);
-    if (!profile) modelHint.textContent = "";
+    if (!profile) modelHint.textContent = i18n.t("");
     else if (profile.available) modelHint.textContent = [profile.hint + " New renders use it.", ...state.finals, ...state.encoders.missing].join(" ");
     else modelHint.textContent = "Not installed. Needs " + profile.missing.join(" and ") + ".";
   };
@@ -6333,7 +6375,7 @@ function renderScene(panel, selected = false) {
   const manageModels = document.createElement("button");
   manageModels.type = "button";
   manageModels.className = "label-action";
-  manageModels.textContent = "Models and their settings";
+  manageModels.textContent = i18n.t("Models and their settings");
   manageModels.dataset.key = "Models";
   manageModels.addEventListener("click", (event) => {
     event.preventDefault();
@@ -6370,11 +6412,11 @@ function lookFields() {
   const label = document.createElement("label");
   label.className = "choice";
   const title = document.createElement("span");
-  title.textContent = "Style library";
+  title.textContent = i18n.t("Style library");
   const pick = document.createElement("select");
-  pick.setAttribute("aria-label", "Style library");
+  pick.setAttribute("aria-label", i18n.t("Style library"));
   pick.dataset.key = "lookLibrary";
-  pick.append(new Option("Choose a look…", ""));
+  pick.append(new Option(i18n.t("Choose a look…"), ""));
   const matched = state.looks.find((look) => look.style === state.project.style);
   for (const builtin of [false, true]) {
     const group = document.createElement("optgroup");
@@ -6395,15 +6437,15 @@ function lookFields() {
   label.append(title, pick);
   const saveLook = document.createElement("button");
   saveLook.className = "quiet";
-  saveLook.textContent = "Save look";
-  saveLook.title = "Save this style for every project";
+  saveLook.textContent = i18n.t("Save look");
+  saveLook.title = i18n.t("Save this style for every project");
   saveLook.addEventListener("click", saveCurrentLook);
   row.append(label, saveLook);
   const selected = state.looks.find((look) => look.id === pick.value);
   if (selected && !selected.builtin) {
     const remove = document.createElement("button");
     remove.className = "label-action";
-    remove.textContent = "Remove saved look";
+    remove.textContent = i18n.t("Remove saved look");
     remove.addEventListener("click", async () => {
       const yes = await ask({ title: "Remove " + selected.name + "?", confirm: "Remove look", danger: true,
         note: "Projects keep the style they already use. This removes only the saved look from your library." });
@@ -6418,15 +6460,15 @@ function lookFields() {
   }
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = "Saved looks are shared by all projects on this ComfyUI. Choose one, then edit its style below.";
-  return [row, field("Style for every clip", state.project.style, (v) => (state.project.style = v), { area: true, translate: true }), hint];
+  hint.textContent = i18n.t("Saved looks are shared by all projects on this ComfyUI. Choose one, then edit its style below.");
+  return [row, field(i18n.t("Style for every clip"), state.project.style, (v) => (state.project.style = v), { area: true, translate: true }), hint];
 }
 
 async function saveCurrentLook() {
   const style = state.project.style;
   if (!style?.trim()) return toast("Write a style before saving a look.", true);
   const selected = state.looks.find((look) => look.id === state.lookSelection && !look.builtin);
-  const name = await ask({ title: "Save a look", value: selected?.name || "", confirm: "Save look",
+  const name = await ask({ title: i18n.t("Save a look"), value: selected?.name || "", confirm: "Save look",
     note: selected ? "Keep the name to update this saved look, or give it a new name to save a copy." : "Give this style a name. It will be available in every project on this ComfyUI." });
   if (name === null) return;
   try {
@@ -6493,7 +6535,7 @@ function sizeChoices() {
     if (own) {
       ownOption.value = "own";
       // The boxes under the menu show the numbers: the menu is too narrow for both.
-      ownOption.textContent = "Your own size";
+      ownOption.textContent = i18n.t("Your own size");
       ownOption.selected = !!mine;
       select.append(ownOption);
     }
@@ -6540,14 +6582,14 @@ function sizeChoices() {
       return box;
     });
     const times = document.createElement("span");
-    times.textContent = "×";
+    times.textContent = i18n.t("×");
     sides.append(boxes[0], times, boxes[1]);
     says(mine);
     label.append(sides, note);
     const fromRatio = document.createElement("button");
     fromRatio.type = "button";
     fromRatio.className = "quiet small";
-    fromRatio.textContent = "Set by longest side or megapixels…";
+    fromRatio.textContent = i18n.t("Set by longest side or megapixels…");
     fromRatio.addEventListener("click", () => openSizeTarget(quality, mine, setSize));
     label.append(fromRatio);
     return label;
@@ -6566,7 +6608,7 @@ function sizeChoices() {
     + " Steps are set per model, in Models and their settings.";
   const pair = document.createElement("div");
   pair.className = "pair";
-  pair.append(choice("draft", "Draft size"), choice("final", "Final size"));
+  pair.append(choice("draft", i18n.t("Draft size")), choice("final", i18n.t("Final size")));
   return [pair, hint];
 }
 
@@ -6579,7 +6621,7 @@ function openSizeTarget(quality, dimensions, setSize) {
     const turn = ++sequence;
     measured = null;
     apply.disabled = true;
-    result.textContent = "";
+    result.textContent = i18n.t("");
     if (!ratio.value.trim() || !target.valueAsNumber || !target.validity.valid) return;
     try {
       const reply = await fetchSize(ratio.value, { [method.value]: target.value });
@@ -6623,7 +6665,7 @@ function renderBinPanel(panel, bin) {
   const name = document.createElement("input");
   name.className = "name-input";
   name.value = bin.name;
-  name.setAttribute("aria-label", "Bin name");
+  name.setAttribute("aria-label", i18n.t("Bin name"));
   name.dataset.key = "name";
   name.addEventListener("focus", () => checkpoint(), { once: true });
   name.addEventListener("input", () => {
@@ -6640,14 +6682,14 @@ function renderBinPanel(panel, bin) {
   row.append(name, trashButton("Delete bin", () => deleteBin(bin)));
   const line = document.createElement("p");
   line.className = "status";
-  line.textContent = inside.length ? inside.length + (inside.length === 1 ? " clip" : " clips") : "Empty";
+  line.textContent = inside.length ? i18n.t(inside.length === 1 ? "{n} clip" : "{n} clips", { n: inside.length }) : i18n.t("Empty");
   head.append(row, line);
   const about = document.createElement("p");
   about.className = "hint";
-  about.textContent = "Drag clips onto this bin in the Clips panel to file them here, or onto the list below the bins to take them out. While the bin is selected, new clips and imports go in it.";
+  about.textContent = i18n.t("Drag clips onto this bin in the Clips panel to file them here, or onto the list below the bins to take them out. While the bin is selected, new clips and imports go in it.");
   const keep = document.createElement("p");
   keep.className = "hint";
-  keep.textContent = "Deleting the bin keeps its clips.";
+  keep.textContent = i18n.t("Deleting the bin keeps its clips.");
   panel.replaceChildren(head, section("Bin", [about, keep]));
 }
 
@@ -6671,11 +6713,11 @@ function renderTabs(tabs) {
     if (mark) tab.append(icon(mark));
     const words = document.createElement("span");
     words.className = "insp-label";
-    words.textContent = label;
+    words.textContent = i18n.t(label);
     tab.append(words);
     // In a narrow panel the words hide, so the tab keeps its name for screen readers and as a tip.
-    tab.title = label;
-    tab.setAttribute("aria-label", count ? label + ", " + count : label);
+    tab.title = i18n.t(label);
+    tab.setAttribute("aria-label", count ? i18n.t(label) + ", " + count : i18n.t(label));
     if (count) {
       const number = document.createElement("span");
       number.className = "insp-count";
@@ -6718,8 +6760,8 @@ function helpToggle() {
   button.type = "button";
   button.className = "insp-help";
   button.setAttribute("aria-pressed", String(showHelp));
-  button.setAttribute("aria-label", "Help");
-  button.title = showHelp ? "Hide the explanations" : "Show the explanations under each setting";
+  button.setAttribute("aria-label", i18n.t("Help"));
+  button.title = showHelp ? i18n.t("Hide the explanations") : i18n.t("Show the explanations under each setting");
   button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7M12 16.8h.01"/></svg>';
   button.addEventListener("click", () => {
     showHelp = !showHelp;
@@ -6811,7 +6853,7 @@ function drawInspector() {
   const name = document.createElement("input");
   name.className = "name-input";
   name.value = clip.name;
-  name.setAttribute("aria-label", "Clip name");
+  name.setAttribute("aria-label", i18n.t("Clip name"));
   name.dataset.key = "name";
   name.addEventListener("focus", () => checkpoint(), { once: true });
   name.addEventListener("input", () => {
@@ -6833,13 +6875,13 @@ function drawInspector() {
   if (clip.error && !job) {
     const notice = document.createElement("p");
     notice.className = "notice";
-    notice.textContent = "The last render failed. " + clip.error;
+    notice.textContent = i18n.t("The last render failed. ") + clip.error;
     parts.push(notice);
   }
   if (isStale(clip) && !job) {
     const notice = document.createElement("p");
     notice.className = "notice";
-    notice.textContent = "The clip this one joins has changed, so the join may show. Render it again to fix that.";
+    notice.textContent = i18n.t("The clip this one joins has changed, so the join may show. Render it again to fix that.");
     parts.push(notice);
   }
 
@@ -6847,10 +6889,10 @@ function drawInspector() {
     const take = activeTake(clip);
     const source = document.createElement("p");
     source.className = "footage-source";
-    source.textContent = "Imported from " + (take?.source || take?.file || "a file");
+    source.textContent = i18n.t("Imported from {source}", { source: take?.source || take?.file || "a file" });
     const about = document.createElement("p");
     about.className = "hint";
-    about.textContent = "On the timeline, use Generate to extend this footage, edit with a prompt, or bridge to the next clip.";
+    about.textContent = i18n.t("On the timeline, use Generate to extend this footage, edit with a prompt, or bridge to the next clip.");
     if (state.tab === "timeline") parts.push(section("On the timeline", timelineControls(placed)), clipEnvelopePanel(placed, take));
     else if (state.tab === "shot") parts.push(section("Footage", [source, about]));
     if (state.tab === "takes" && clip.takes.length) {
@@ -6869,7 +6911,7 @@ function drawInspector() {
       progress.textContent = status.text;
       const cancel = document.createElement("button");
       cancel.className = "quiet";
-      cancel.textContent = job.upscaled ? "Cancel upscale" : job.face_fixed ? "Cancel face fix" : "Cancel render";
+      cancel.textContent = i18n.t(job.upscaled ? "Cancel upscale" : job.face_fixed ? "Cancel face fix" : "Cancel render");
       cancel.onclick = () => cancelJob(job);
       actions.append(cancel);
       foot.append(progress);
@@ -6878,16 +6920,16 @@ function drawInspector() {
         const range = finishRange(clip, take, placed);
         const finish = document.createElement("button");
         finish.className = "primary";
-        finish.textContent = range?.partial ? "Finish this part" : "Finish draft";
+        finish.textContent = i18n.t(range?.partial ? "Finish this part" : "Finish draft");
         finish.title = range?.partial
-          ? "Render only " + timecode(range.a) + " – " + timecode(range.b - 1) + " at Final quality, reusing this draft's latents when available, and splice it into the take."
-          : "Make a final from this draft, reusing its latents when available.";
+          ? i18n.t("Render only {a} – {b} at Final quality, reusing this draft's latents when available, and splice it into the take.", { a: timecode(range.a), b: timecode(range.b - 1) })
+          : i18n.t("Make a final from this draft, reusing its latents when available.");
         finish.addEventListener("click", () => finishDraft(clip, placed));
         actions.append(finish);
         if (range?.partial) {
           const spanNote = document.createElement("p");
           spanNote.className = "hint";
-          spanNote.textContent = "Part " + timecode(range.a) + " – " + timecode(range.b - 1)
+          spanNote.textContent = i18n.t("Part {a} – {b}", { a: timecode(range.a), b: timecode(range.b - 1) })
             + " · " + ((range.b - range.a) / FPS).toFixed(2) + " s";
           foot.append(spanNote);
         }
@@ -6922,12 +6964,12 @@ function drawInspector() {
     if (duration.input.validity.valid && clip.mid_guides?.length) {
       const { first, last } = midGuideLimits(clip, duration.input.valueAsNumber);
       const outside = clip.mid_guides.find(g => g.frame < first || g.frame > last);
-      if (outside) duration.input.setCustomValidity("Move or remove the guide at frame " + outside.frame + " first.");
+      if (outside) duration.input.setCustomValidity(i18n.t("Move or remove the guide at frame {n} first.", { n: outside.frame }));
     }
     const valid = duration.input.validity.valid;
     duration.input.setAttribute("aria-invalid", String(!valid));
-    durationHint.textContent = valid ? "" : (duration.input.validity.customError ? duration.input.validationMessage : "Enter 0.5 to 60 seconds.")
-      + " The shot is still " + clip.seconds + " s.";
+    durationHint.textContent = valid ? "" : (duration.input.validity.customError ? duration.input.validationMessage : i18n.t("Enter 0.5 to 60 seconds."))
+      + i18n.t(" The shot is still {n} s.", { n: clip.seconds });
     return valid;
   }
   duration.input.addEventListener("input", validateDuration);
@@ -6987,13 +7029,13 @@ function drawInspector() {
   } else {
     const speakerField = field("Who speaks", clip.speaker, (v) => (clip.speaker = v), {
       translate: true,
-      placeholder: (state.project.cast || []).some((p) => p.voice) ? "@" + state.project.cast.find((p) => p.voice).name + " uses their voice" : "The old keeper, low and gravelly",
+      placeholder: (state.project.cast || []).some((p) => p.voice) ? "@" + i18n.t("{name} uses their voice", { name: state.project.cast.find((p) => p.voice).name }) : i18n.t("The old keeper, low and gravelly"),
     });
     speakerField.querySelector("input").dataset.castMention = "voice";
     const split = document.createElement("button");
     split.className = "quiet";
-    split.textContent = "Split into lines";
-    split.title = "Several speakers in this clip, each with their own language, delivery and voice.";
+    split.textContent = i18n.t("Split into lines");
+    split.title = i18n.t("Several speakers in this clip, each with their own language, delivery and voice.");
     split.addEventListener("click", () => splitClipLines(clip));
     speech.push(speakerField);
     speech.push(field("What they say", clip.dialogue, (v) => (clip.dialogue = v), { area: true }));
@@ -7006,7 +7048,7 @@ function drawInspector() {
       else delete clip.language;
     }, { placeholder: state.project.language || "English" }),
   ];
-  if (state.tab === "shot") parts.push(disclosure("Dialogue and sound", voiced > 0, voiced ? voiced + " set" : "", [
+  if (state.tab === "shot") parts.push(disclosure("Dialogue and sound", voiced > 0, voiced ? i18n.t("{n} set", { n: voiced }) : "", [
     ...speech,
     ...clipLanguage,
     field("Sound", clip.sound, (v) => (clip.sound = v), { area: true, translate: true, placeholder: "Rain on glass, distant thunder" }),
@@ -7019,12 +7061,12 @@ function drawInspector() {
     const own = (clip.loras || []).length;
     const loras = state.loras.length || own
       ? [settingRow("layers", "LoRAs", loraSummary(clip), () => openPanelDialog(
-        () => "LoRAs for " + (clipOf(clip.id)?.name || "this clip"),
+        () => i18n.t("LoRAs for {name}", { name: clipOf(clip.id)?.name || "this clip" }),
         () => (clipOf(clip.id) ? loraSection(clipOf(clip.id)) : null)))]
       : [];
     const custom = Boolean(profileOf(clip.profile));
     parts.push(disclosure("Model and LoRAs", custom || own > 0,
-      [custom ? profileOf(clip.profile).title : "", own ? (own === 1 ? "1 LoRA" : own + " LoRAs") : ""].filter(Boolean).join(", "),
+      [custom ? profileOf(clip.profile).title : "", own ? (own === 1 ? i18n.t("1 LoRA") : i18n.t("{n} LoRAs", { n: own })) : ""].filter(Boolean).join(", "),
       [...clipModel(clip), ...loras], "model"));
   }
 
@@ -7038,7 +7080,7 @@ function drawInspector() {
   } else {
     const none = document.createElement("p");
     none.className = "hint";
-    none.textContent = "No takes yet. Render a draft to make the first one.";
+    none.textContent = i18n.t("No takes yet. Render a draft to make the first one.");
     parts.push(section("Takes", [none, seed]));
   }
 
@@ -7055,7 +7097,7 @@ function drawInspector() {
     progress.textContent = status.text;
     const cancel = document.createElement("button");
     cancel.className = "quiet";
-    cancel.textContent = job.face_fixed ? "Cancel face fix" : "Cancel render";
+    cancel.textContent = i18n.t(job.face_fixed ? "Cancel face fix" : "Cancel render");
     cancel.addEventListener("click", () => cancelJob(job));
     actions.append(cancel);
     foot.append(progress);
@@ -7067,24 +7109,23 @@ function drawInspector() {
       const finish = document.createElement("button");
       finish.className = plan.primaryAction === "finish" ? "primary" : "quiet";
       finish.disabled = !plan.canFinish;
-      finish.textContent = range?.partial ? "Finish this part" : "Finish draft";
+      finish.textContent = i18n.t(range?.partial ? "Finish this part" : "Finish draft");
       finish.title = !plan.canFinish ? plan.finishReason
-        : shown?.sprite ? "Refine this sprite at 512 × 768 with its saved loop timing, scale and pivot."
-        : range?.partial ? "Refine only " + timecode(range.a) + " – " + timecode(range.b - 1) + " from this draft's latents and splice it into the take."
-        : "Make a final from the draft you see: the same shot, framing, motion and sound, redrawn at the selected Final size. "
-          + "Only the final's last steps run, so it is faster than Render final, and there is no new seed to hope for.";
+        : shown?.sprite ? i18n.t("Refine this sprite at 512 × 768 with its saved loop timing, scale and pivot.")
+        : range?.partial ? i18n.t("Refine only {a} – {b} from this draft's latents and splice it into the take.", { a: timecode(range.a), b: timecode(range.b - 1) })
+        : i18n.t("Make a final from the draft you see: the same shot, framing, motion and sound, redrawn at the selected Final size. Only the final's last steps run, so it is faster than Render final, and there is no new seed to hope for.");
       if (plan.canFinish) finish.addEventListener("click", () => finishDraft(clip, placed));
       actions.append(finish);
     }
     for (const [quality, label] of [["draft", "Render draft"], ["final", "Render final"]]) {
       const button = document.createElement("button");
       button.className = quality === plan.primaryAction ? "primary" : "quiet";
-      button.textContent = label;
+      button.textContent = i18n.t(label);
       button.title = quality === "draft"
-        ? "Render a new draft take at Draft size (uses a fresh seed unless Seed is set)."
+        ? i18n.t("Render a new draft take at Draft size (uses a fresh seed unless Seed is set).")
         : plan.canFinish
-          ? "Render a brand-new final take from scratch at Final size (uses a fresh seed unless Seed is set). Use Finish draft to keep the current draft."
-          : "Render a new final take from scratch at Final size (uses a fresh seed unless Seed is set).";
+          ? i18n.t("Render a brand-new final take from scratch at Final size (uses a fresh seed unless Seed is set). Use Finish draft to keep the current draft.")
+          : i18n.t("Render a new final take from scratch at Final size (uses a fresh seed unless Seed is set).");
       button.addEventListener("click", () => renderClip(clip, quality));
       actions.append(button);
     }
@@ -7118,10 +7159,10 @@ function upscaleControls(clip) {
     }
   };
   const which = document.createElement("select");
-  which.setAttribute("aria-label", "Upscaler");
+  which.setAttribute("aria-label", i18n.t("Upscaler"));
   const stable = upscalers.filter((row) => row.installed && !row.experimental);
   const chosen = stable.find((row) => row.id === remembered("h3.upscaler", ""))?.id || stable[0]?.id || "";
-  if (!chosen) which.append(new Option("Choose an upscaler", ""));
+  if (!chosen) which.append(new Option(i18n.t("Choose an upscaler"), ""));
   for (const row of upscalers) {
     const option = document.createElement("option");
     option.value = row.id;
@@ -7131,8 +7172,8 @@ function upscaleControls(clip) {
   }
   // RelayVSR only: how much of the detail it adds is kept. All of it sharpens most, and can age a face.
   const detail = document.createElement("select");
-  detail.setAttribute("aria-label", "How much detail the upscale adds");
-  detail.title = "How much of the detail the upscaler adds is kept. More is sharper; on a face, all of it brings out pores and shine and can make it look older.";
+  detail.setAttribute("aria-label", i18n.t("How much detail the upscale adds"));
+  detail.title = i18n.t("How much of the detail the upscaler adds is kept. More is sharper; on a face, all of it brings out pores and shine and can make it look older.");
   const kept = remembered("h3.upscaleDetail", "0.5");
   for (const [value, label] of [["0.25", "A little detail"], ["0.5", "Some detail"], ["0.75", "More detail"], ["1", "All detail"]]) {
     const option = document.createElement("option");
@@ -7144,7 +7185,7 @@ function upscaleControls(clip) {
   detail.addEventListener("change", () => remember("h3.upscaleDetail", detail.value));
   const button = document.createElement("button");
   button.className = "quiet";
-  button.textContent = "Upscale 2x";
+  button.textContent = i18n.t("Upscale 2x");
   const note = document.createElement("p");
   note.className = "hint upscale-note";
   note.setAttribute("aria-live", "polite");
@@ -7161,7 +7202,7 @@ function upscaleControls(clip) {
       link.href = row.source;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = "Wrapper setup";
+      link.textContent = i18n.t("Wrapper setup");
       note.append(" ", link);
     }
   };
@@ -7175,7 +7216,7 @@ function upscaleControls(clip) {
   const upscale = document.createElement("div");
   upscale.className = "actions upscale-row";
   upscale.setAttribute("role", "group");
-  upscale.setAttribute("aria-label", "Upscale this take");
+  upscale.setAttribute("aria-label", i18n.t("Upscale this take"));
   upscale.append(which, detail, button, note);
   return upscale;
 }
@@ -7196,7 +7237,7 @@ function faceDetailControls(clip) {
     } catch (_) {}
   };
   const strength = document.createElement("select");
-  strength.setAttribute("aria-label", "Face fix strength");
+  strength.setAttribute("aria-label", i18n.t("Face fix strength"));
   const kept = remembered("h3.faceDetailStrength", "balanced");
   const presets = [
     ["light", "Light face fix", "3 steps (0.675): stays closest to original expression and lighting."],
@@ -7222,7 +7263,7 @@ function faceDetailControls(clip) {
   });
   const button = document.createElement("button");
   button.className = "quiet";
-  button.textContent = "Fix faces";
+  button.textContent = i18n.t("Fix faces");
   const hasCast = Boolean((clip.cast || []).some((id) => (state.project?.cast || []).some((c) => c.id === id && c.file)));
   button.title = "Track small faces in this take, refine a 512 × 512 head-and-shoulders crop with H3"
     + (hasCast ? " anchored to your Cast portrait" : "")
@@ -7231,7 +7272,7 @@ function faceDetailControls(clip) {
   const row = document.createElement("div");
   row.className = "actions upscale-row";
   row.setAttribute("role", "group");
-  row.setAttribute("aria-label", "Fix small faces in this take");
+  row.setAttribute("aria-label", i18n.t("Fix small faces in this take"));
   row.append(strength, button);
   return row;
 }
@@ -7276,7 +7317,7 @@ function versions(clip) {
   clip.takes.forEach((take, index) => {
     const button = document.createElement("button");
     button.className = "take" + (take === current ? " on" : "");
-    button.title = "Click to choose, Ctrl or Command-click to compare, or drag to the viewer or timeline";
+    button.title = i18n.t("Click to choose, Ctrl or Command-click to compare, or drag to the viewer or timeline");
     if (comparison && (take === comparison.a || take === comparison.b)) {
       button.dataset.comparison = take === comparison.a ? "A" : "B";
       button.setAttribute("aria-label", "Compare " + button.dataset.comparison + " · Take " + (index + 1));
@@ -7291,16 +7332,17 @@ function versions(clip) {
     img.style.setProperty("--frame", String(shape));
     skim(img, take, "contain");
     const label = document.createElement("span");
-    const editLabel = take.edit?.motion ? ", motion transfer · " : take.edit ? ", prompt edit · " : ", ";
-    const qualityLabel = take.quality === "final" && take.final_ranges?.length ? "partial final" : take.quality;
-    label.textContent = "Take " + (index + 1) + editLabel + qualityLabel;
+    const editLabel = take.edit?.motion ? i18n.t(", motion transfer · ") : take.edit ? i18n.t(", prompt edit · ") : i18n.t(", ");
+    const qualityLabel = take.quality === "final" && take.final_ranges?.length ? i18n.t("partial final") : take.quality;
+    label.textContent = i18n.t("Take {n}{edit}{quality}", { n: index + 1, edit: editLabel, quality: qualityLabel });
     const madeWith = take.models?.profile_title || profileOf(take.models?.profile)?.title;
     const patched = (take.models?.patches || []).map((row) => patchOf(row.node)?.title || row.node);
     if (take.edit) label.title = take.edit.prompt;
-    else if (madeWith) label.title = "Made with " + madeWith + (take.models?.steps ? ", " + take.models.steps + " steps, " + take.models.sampler : "")
-      + (patched.length ? ", patched with " + patched.join(", ") : "");
+    else if (madeWith) label.title = i18n.t("Made with {model}", { model: madeWith })
+      + (take.models?.steps ? i18n.t(", {n} steps, {sampler}", { n: take.models.steps, sampler: take.models.sampler }) : "")
+      + (patched.length ? i18n.t(", patched with {list}", { list: patched.join(", ") }) : "");
     const seed = document.createElement("small");
-    seed.textContent = "Seed " + take.seed;
+    seed.textContent = i18n.t("Seed {n}", { n: take.seed });
     button.append(img, label, seed);
     button.addEventListener("click", event => {
       if (event.ctrlKey || event.metaKey) {
@@ -7567,7 +7609,7 @@ function takeSummaryStrip(clip, current, comparison) {
       if (diffs.length > 6) addChip("+" + (diffs.length - 6) + " more", "diff");
       body.append(chips);
     }
-    action.textContent = "Compare details…";
+    action.textContent = i18n.t("Compare details…");
     action.addEventListener("click", () => openTakeDetails(clip, comparison.a, comparison.b));
   } else {
     const m = current.models || {};
@@ -7591,7 +7633,7 @@ function takeSummaryStrip(clip, current, comparison) {
     if (refmodCount) addChip(refmodCount + (refmodCount === 1 ? " RefMod" : " RefMods"));
     if (!chips.childElementCount) addChip(current.quality ? current.quality + " · Seed " + current.seed : "No recorded parameters");
     body.append(chips);
-    action.textContent = "Details…";
+    action.textContent = i18n.t("Details…");
     action.addEventListener("click", () => openTakeDetails(clip, current));
   }
   box.append(body, action);
@@ -7782,7 +7824,7 @@ function openTakeDetails(clip, takeA, takeB = null) {
     if (!sections.length) {
       const p = document.createElement("p");
       p.className = "hint";
-      p.textContent = "No generation parameters were recorded for this take.";
+      p.textContent = i18n.t("No generation parameters were recorded for this take.");
       body.append(p);
       return;
     }
@@ -7821,7 +7863,7 @@ function openTakeDetails(clip, takeA, takeB = null) {
           } else {
             const p = document.createElement("p");
             p.className = "hint";
-            p.textContent = "Default inputs";
+            p.textContent = i18n.t("Default inputs");
             card.append(p);
           }
           cards.append(card);
@@ -7882,8 +7924,8 @@ function openTakeDetails(clip, takeA, takeB = null) {
       const restoreBtn = document.createElement("button");
       restoreBtn.type = "button";
       restoreBtn.className = "primary";
-      restoreBtn.textContent = "Restore settings";
-      restoreBtn.title = "Apply this take's model, LoRAs, patches, hybrid swap and seed to the project and clip";
+      restoreBtn.textContent = i18n.t("Restore settings");
+      restoreBtn.title = i18n.t("Apply this take's model, LoRAs, patches, hybrid swap and seed to the project and clip");
       restoreBtn.addEventListener("click", () => { restoreTakeSettings(clip, takeA); dialog.close(); });
       foot.append(restoreBtn);
     }
@@ -8017,14 +8059,14 @@ function timelineControls(item) {
   percent.max = "400";
   percent.step = "5";
   percent.value = String(Math.round(speedOf(item) * 100));
-  percent.setAttribute("aria-label", "Speed in percent");
+  percent.setAttribute("aria-label", i18n.t("Speed in percent"));
   percent.addEventListener("change", () => {
     checkpoint();
     setSpeed(item, Number(percent.value) / 100 || 1);
     percent.value = String(Math.round(speedOf(item) * 100));
   });
   const label = document.createElement("span");
-  label.textContent = "Speed %";
+  label.textContent = i18n.t("Speed %");
   speeds.append(label, percent);
   for (const value of [50, 100, 200]) {
     const preset = document.createElement("button");
@@ -8041,9 +8083,9 @@ function timelineControls(item) {
   const row = document.createElement("div");
   row.className = "speeds transition";
   const name = document.createElement("span");
-  name.textContent = "Transition in";
+  name.textContent = i18n.t("Transition in");
   const kind = document.createElement("select");
-  kind.setAttribute("aria-label", "Transition in");
+  kind.setAttribute("aria-label", i18n.t("Transition in"));
   for (const [value, text] of [["none", "None"], ["dissolve", "Dissolve"], ["black", "Dip to black"], ["wipe", "Wipe"]]) {
     const option = document.createElement("option");
     option.value = value;
@@ -8056,7 +8098,7 @@ function timelineControls(item) {
   length.min = "2";
   length.step = "2";
   length.value = String(item.transition?.frames || 12);
-  length.setAttribute("aria-label", "Transition length in frames");
+  length.setAttribute("aria-label", i18n.t("Transition length in frames"));
   const apply = () => {
     checkpoint();
     setTransition(item, kind.value, Number(length.value) || 12);
@@ -8064,13 +8106,13 @@ function timelineControls(item) {
   kind.addEventListener("change", apply);
   length.addEventListener("change", apply);
   const unit = document.createElement("span");
-  unit.textContent = "frames";
+  unit.textContent = i18n.t("frames");
   row.append(name, kind, length, unit);
   const volume = document.createElement("div");
   volume.className = "clip-volume";
   const volumeTitle = document.createElement("span");
-  volumeTitle.textContent = "Volume";
-  volume.title = "How loud this clip plays here on the timeline: 1 is as rendered, 0 is silent. Above 1 it is louder in the export; the viewer tops out at 1.";
+  volumeTitle.textContent = i18n.t("Volume");
+  volume.title = i18n.t("How loud this clip plays here on the timeline: 1 is as rendered, 0 is silent. Above 1 it is louder in the export; the viewer tops out at 1.");
   volume.append(volumeTitle, strengthSlider("Clip volume", (clipOf(item.clip)?.name || "Clip") + " volume", gainOf(item), [0, 2], 1, (v) => {
     if (v === 1) delete item.gain;
     else item.gain = v;
@@ -8079,7 +8121,7 @@ function timelineControls(item) {
   }));
   const crop = document.createElement("button");
   crop.className = "quiet";
-  crop.textContent = "Crop and reframe";
+  crop.textContent = i18n.t("Crop and reframe");
   crop.disabled = !activeTake(clipOf(item.clip));
   crop.addEventListener("click", () => openPlacementCrop(item));
   box.append(speeds, row, volume, crop);
@@ -8113,7 +8155,7 @@ function takeUse(item) {
   const box = document.createElement("div");
   box.className = "take-use";
   const title = document.createElement("span");
-  title.textContent = "Part of the take";
+  title.textContent = i18n.t("Part of the take");
   const bar = document.createElement("div");
   bar.className = "take-bar";
   const win = document.createElement("div");
@@ -8138,7 +8180,7 @@ function takeUse(item) {
   const free = room.before || room.after;
   win.tabIndex = free ? 0 : -1;
   win.setAttribute("role", "slider");
-  win.setAttribute("aria-label", "Part of the take the clip shows");
+  win.setAttribute("aria-label", i18n.t("Part of the take the clip shows"));
   win.setAttribute("aria-valuemin", "0");
   win.setAttribute("aria-valuemax", String(total - (item.out - item.in)));
   win.setAttribute("aria-valuenow", String(item.in - room.first));
@@ -8274,14 +8316,14 @@ function motionSection(clip) {
   const editBtn = document.createElement("button");
   editBtn.type = "button";
   editBtn.className = "quiet";
-  editBtn.textContent = "Edit settings";
+  editBtn.textContent = i18n.t("Edit settings");
   editBtn.disabled = busy;
   editBtn.addEventListener("click", () => openMotionTransfer(clip));
   actions.append(editBtn);
   const pipeBtn = document.createElement("button");
   pipeBtn.type = "button";
   pipeBtn.className = "quiet";
-  pipeBtn.textContent = "Inspect pipeline";
+  pipeBtn.textContent = i18n.t("Inspect pipeline");
   pipeBtn.addEventListener("click", () => showTab("motion"));
   actions.append(pipeBtn);
   if (current && current.quality === "draft" && !busy) {
@@ -8350,11 +8392,11 @@ function openMotionPreview(url, title, subtitle = "") {
   openLink.href = url;
   openLink.target = "_blank";
   openLink.rel = "noopener";
-  openLink.textContent = "Open full image in new tab";
+  openLink.textContent = i18n.t("Open full image in new tab");
   const doneBtn = document.createElement("button");
   doneBtn.type = "button";
   doneBtn.className = "quiet";
-  doneBtn.textContent = "Close";
+  doneBtn.textContent = i18n.t("Close");
   doneBtn.addEventListener("click", () => dialog.close());
   foot.append(openLink, doneBtn);
 
@@ -8403,7 +8445,7 @@ function renderMotionTab(panel, selectedClip, force = false) {
   } else {
     const empty = document.createElement("p");
     empty.className = "mp-empty";
-    empty.textContent = "Loading motion pipeline status…";
+    empty.textContent = i18n.t("Loading motion pipeline status…");
     panel.replaceChildren(empty);
   }
 
@@ -8443,7 +8485,7 @@ function drawMotionReport(panel, report) {
   const headTitle = document.createElement("div");
   headTitle.className = "mp-head-title";
   const h2 = document.createElement("h2");
-  h2.textContent = "Motion pipeline";
+  h2.textContent = i18n.t("Motion pipeline");
   const sub = document.createElement("p");
   sub.className = "mp-head-sub";
   const mCount = (report.motion_clips || []).length;
@@ -8724,7 +8766,7 @@ function drawMotionReport(panel, report) {
   cacheDetails.className = "section";
   cacheDetails.open = true;
   const cacheSummary = document.createElement("summary");
-  cacheSummary.textContent = "Stored caches";
+  cacheSummary.textContent = i18n.t("Stored caches");
   const cacheCount = document.createElement("span");
   cacheCount.className = "filled";
   const totalBytes = (report.caches || []).reduce((acc, c) => acc + (c.size_bytes || 0), 0);
@@ -8789,7 +8831,7 @@ function drawMotionReport(panel, report) {
   const totalModels = (report.models || []).length;
   modelDetails.open = installedCount < totalModels;
   const modelSummary = document.createElement("summary");
-  modelSummary.textContent = "Pipeline models";
+  modelSummary.textContent = i18n.t("Pipeline models");
   const modelCount = document.createElement("span");
   modelCount.className = "filled";
   modelCount.textContent = installedCount + "/" + totalModels + " ready";
@@ -8934,7 +8976,7 @@ function spriteSection(clip) {
       const clearPin = document.createElement("button");
       clearPin.type = "button";
       clearPin.className = "quiet";
-      clearPin.textContent = "Clear self-pin";
+      clearPin.textContent = i18n.t("Clear self-pin");
       clearPin.onclick = () => {
         const next = { ...config };
         delete next.self_pin;
@@ -8944,7 +8986,7 @@ function spriteSection(clip) {
     }
     const open = document.createElement("button");
     open.className = "quiet";
-    open.textContent = "Open in Sprites";
+    open.textContent = i18n.t("Open in Sprites");
     open.onclick = () => spritesRoom.openClip(clip);
     children.push(open);
   }
@@ -8961,7 +9003,7 @@ function spritePlayback(clip, take) {
   preview.className = "sprite-loop";
   preview.style.width = preview.style.height = sheet.tile + "px";
   preview.role = "img";
-  preview.setAttribute("aria-label", "Sprite loop at game size");
+  preview.setAttribute("aria-label", i18n.t("Sprite loop at game size"));
   const frames = () => [{ backgroundPositionX: "0px" }, { backgroundPositionX: -(sheet.tile * sheet.poses) + "px" }];
   const timing = () => ({ duration: 1000 * sheet.poses / sheet.fps, easing: "steps(" + sheet.poses + ", end)", iterations: Infinity });
   const animation = preview.animate(frames(), timing());
@@ -8976,7 +9018,7 @@ function spritePlayback(clip, take) {
   playback(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   play.onclick = () => playback(animation.playState !== "running");
   const download = document.createElement("a");
-  download.textContent = "Download PNG";
+  download.textContent = i18n.t("Download PNG");
   let outputStyle = "illustrated";
   function show(style) {
     outputStyle = style;
@@ -9224,17 +9266,17 @@ function styleMarkersSection(clip) {
   const markers = clip.style_markers || [];
   const hint = document.createElement("p");
   hint.className = "style-experiment";
-  hint.textContent = "A marker sets the look the clip blends toward. Render the clip again after editing.";
+  hint.textContent = i18n.t("A marker sets the look the clip blends toward. Render the clip again after editing.");
   const add = document.createElement("button");
   add.className = "quiet";
-  add.textContent = "Add at playhead";
+  add.textContent = i18n.t("Add at playhead");
   add.onclick = () => addStyleMarker(clip);
   if (!markers.length) return section("Style markers (experimental)", [hint, add]);
   const selected = (state.styleMarker?.clip === clip.id
     ? markers.find(marker => marker.frame === state.styleMarker.frame) : null) || markers[0];
   const markersList = document.createElement("div");
   markersList.className = "style-marker-list";
-  markersList.setAttribute("aria-label", "Style markers");
+  markersList.setAttribute("aria-label", i18n.t("Style markers"));
   markersList.append(...markers.map(marker => {
     const button = document.createElement("button");
     button.className = "quiet";
@@ -9257,8 +9299,8 @@ function styleMarkersSection(clip) {
   const style = plainField("Style prompt", selected.style, { area: true });
   style.input.maxLength = 12000;
   const library = document.createElement("select");
-  library.setAttribute("aria-label", "Look preset");
-  library.append(new Option("Choose a look…", ""), ...state.looks.map(look => new Option(look.name, look.id)));
+  library.setAttribute("aria-label", i18n.t("Look preset"));
+  library.append(new Option(i18n.t("Choose a look…"), ""), ...state.looks.map(look => new Option(look.name, look.id)));
   library.onchange = () => {
     const look = state.looks.find(row => row.id === library.value);
     if (look) {
@@ -9270,14 +9312,14 @@ function styleMarkersSection(clip) {
   actions.className = "style-marker-actions";
   const apply = document.createElement("button");
   apply.className = "primary";
-  apply.textContent = "Save marker";
+  apply.textContent = i18n.t("Save marker");
   const remove = trashButton("Remove style marker", () => removeStyleMarker(clip, selected.frame));
   remove.type = "button";
   actions.append(apply, remove);
   const error = document.createElement("p");
   error.className = "field-error";
   error.setAttribute("role", "status");
-  form.oninput = () => { error.textContent = ""; };
+  form.oninput = () => { error.textContent = i18n.t(""); };
   form.onsubmit = (event) => {
     event.preventDefault();
     const at = frame.input.valueAsNumber;
@@ -9293,7 +9335,7 @@ function styleMarkersSection(clip) {
     const styles = new Set([...others.map(point => point.style.trim()), style.input.value.trim()]);
     if (at !== 0 && !others.some(point => point.frame === 0)) styles.add((state.project.style || "").trim());
     if (styles.size > 4) {
-      error.textContent = "A clip can blend up to four distinct looks, including its starting look.";
+      error.textContent = i18n.t("A clip can blend up to four distinct looks, including its starting look.");
       return;
     }
     checkpoint();
@@ -9461,10 +9503,10 @@ function drawWave(canvas, item, take, height, selected, display = state.soundDis
 
 async function drawSpectrogram(canvas, item, take) {
   const key = viewUrl(take.file, take.subfolder);
-  canvas.setAttribute("aria-label", "Sound spectrogram: low frequencies at the bottom, high frequencies at the top");
+  canvas.setAttribute("aria-label", i18n.t("Sound spectrogram: low frequencies at the bottom, high frequencies at the top"));
   const status = document.createElement("span");
   status.className = "sound-status";
-  status.textContent = "Loading spectrogram…";
+  status.textContent = i18n.t("Loading spectrogram…");
   // drawWave is also called before an extra sound's canvas is attached to its block.
   queueMicrotask(() => { if (canvas.isConnected) canvas.after(status); });
   try {
@@ -9482,7 +9524,7 @@ async function drawSpectrogram(canvas, item, take) {
     }
     const spectrum = await spectrumCache.get(key);
     if (!canvas.isConnected) return;
-    if (!spectrum) { status.textContent = "No sound"; return; }
+    if (!spectrum) { status.textContent = i18n.t("No sound"); return; }
     const { picture, frames } = spectrum;
     const from = Math.max(0, Math.min(frames, item.in));
     const to = Math.max(from, Math.min(frames, item.out));
@@ -9491,7 +9533,7 @@ async function drawSpectrogram(canvas, item, take) {
       canvas.width * (to - from) / (item.out - item.in), canvas.height);
     status.remove();
   } catch (error) {
-    status.textContent = "Spectrogram unavailable";
+    status.textContent = i18n.t("Spectrogram unavailable");
     status.title = error.message;
   }
 }
@@ -9504,7 +9546,7 @@ const soundPlayers = new Map();
 const trackMix = new Map();
 const trackDisplay = new Map();
 let audioTrackMode = null;
-const trackName = track => track ? "Sound " + (track + 1) : "Sound";
+const trackName = track => i18n.t(track ? "Sound {n}" : "Sound", { n: track + 1 });
 const trackRow = track => state.project?.audio_tracks?.[track];
 const audioDb = gain => gain > 0 ? Math.max(-60, 20 * Math.log10(gain)) : -60;
 const audioGain = db => db <= -60 ? 0 : Number(Math.min(2, 10 ** (db / 20)).toFixed(6));
@@ -9577,6 +9619,7 @@ function soundTrackHead(head, track) {
   const label = trackName(track);
   const name = document.createElement("span");
   name.textContent = label;
+  name.dataset.trackControl = "name";
   const title = document.createElement("div");
   title.className = "sound-head-title";
   const automation = iconButton("settings", "Track volume for " + label, () => openTrackVolume(track));
@@ -9615,6 +9658,8 @@ function updateTrackHeads() {
   for (const head of active) {
     const track = Number(head.dataset.track);
     const mix = trackMix.get(track);
+    const nameEl = head.querySelector('[data-track-control="name"]');
+    if (nameEl) nameEl.textContent = i18n.t(trackName(track));
     const automation = head.querySelector('[data-track-control="automation"]');
     automation.setAttribute("aria-pressed", String(audioTrackMode === track));
     automation.classList.toggle("has-automation", Boolean(trackRow(track)?.gain_points?.length));
@@ -9714,7 +9759,7 @@ function renderTrackAutomation(lanes) {
   block.dataset.automationTrack = track;
   const sound = trackEnvelope(trackRow(track) || {});
   block.style.width = Math.max(1, px(sound.frames)) + "px";
-  block.title = "Track volume. Click the curve or Alt/Option-click to add a point.";
+  block.title = i18n.t("Track volume. Click the curve or Alt/Option-click to add a point.");
   const live = () => editableTrack(track);
   bindWavePoints(block, live, trackEnvelope, () => {
     state.tab = "track";
@@ -9761,7 +9806,7 @@ function addGainPoint(row, sound, position, gain) {
 }
 
 function bindWavePoints(block, live, read, select) {
-  block.title = "Alt/Option-click to add a volume point. Drag the handles at either end to adjust fades.";
+  block.title = i18n.t("Alt/Option-click to add a volume point. Drag the handles at either end to adjust fades.");
   block.addEventListener("pointerdown", event => {
     if (event.button !== 0 || event.target.closest("circle, [data-fade], .edge")) return;
     const line = event.target.classList.contains("gain-line-hit");
@@ -10076,7 +10121,7 @@ function renderSoundPanel(panel, sound) {
   const name = document.createElement("input");
   name.className = "name-input";
   name.value = sound.name;
-  name.setAttribute("aria-label", "Sound name");
+  name.setAttribute("aria-label", i18n.t("Sound name"));
   name.dataset.key = "name";
   name.addEventListener("focus", () => checkpoint(), { once: true });
   name.addEventListener("input", () => {
@@ -10094,7 +10139,7 @@ function renderSoundPanel(panel, sound) {
   const volume = document.createElement("label");
   volume.className = "field";
   const volumeTitle = document.createElement("span");
-  volumeTitle.textContent = "Volume";
+  volumeTitle.textContent = i18n.t("Volume");
   volume.append(volumeTitle);
   const lanes = [...Array(SOUND_LANES).keys()].map((n) => [String(n), "Sound " + (n + 2)]);
   const lane = choice("Lane", lanes, String(sound.lane || 0), (value) => {
@@ -10103,7 +10148,7 @@ function renderSoundPanel(panel, sound) {
   });
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = "Drag the sound to move it, or drag an end to trim it.";
+  hint.textContent = i18n.t("Drag the sound to move it, or drag an end to trim it.");
   panel.replaceChildren(head, section("Sound", [
     volume,
     strengthSlider("Sound volume", sound.name + " volume", typeof sound.gain === "number" ? sound.gain : 1, [0, 2], 1, (v) => (live().gain = v)),
@@ -10121,7 +10166,7 @@ function clipEnvelopePanel(item, take) {
   if (!take || !item) {
     const hint = document.createElement("p");
     hint.className = "hint";
-    hint.textContent = "Volume curves are available when the clip has a rendered take.";
+    hint.textContent = i18n.t("Volume curves are available when the clip has a rendered take.");
     return section("Volume curve", [hint]);
   }
   return soundEnvelopePanel(clipEnvelope(item, take),
@@ -10141,8 +10186,8 @@ function renderAudioTrack(panel, track) {
   const db = Math.round(audioDb(trackRow(track)?.gain ?? 1) * 10) / 10;
   Object.assign(level, { type: "range", min: "-60", max: "6", step: "0.1", value: db });
   Object.assign(number, { type: "number", min: "-60", max: "6", step: "0.1", value: db });
-  level.setAttribute("aria-label", "Track fader in decibels");
-  number.setAttribute("aria-label", "Track level in decibels");
+  level.setAttribute("aria-label", i18n.t("Track fader in decibels"));
+  number.setAttribute("aria-label", i18n.t("Track level in decibels"));
   let dragging = false;
   function adjust(value, duringDrag = false) {
     const row = editableTrack(track);
@@ -10161,11 +10206,11 @@ function renderAudioTrack(panel, track) {
     else number.value = level.value;
   };
   const unit = document.createElement("span");
-  unit.textContent = "dB";
+  unit.textContent = i18n.t("dB");
   fader.append(level, number, unit);
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = "Track points stay at their timeline frames when you move clips.";
+  hint.textContent = i18n.t("Track points stay at their timeline frames when you move clips.");
   panel.replaceChildren(head, section("Track fader", [fader, hint]),
     soundEnvelopePanel(trackEnvelope(trackRow(track) || {}), () => editableTrack(track), trackEnvelope));
 }
@@ -10217,7 +10262,7 @@ function soundEnvelopePanel(sound, live = () => soundOf(sound.id), read = row =>
   }
   const add = document.createElement("button");
   add.className = "quiet";
-  add.textContent = "Add point at playhead";
+  add.textContent = i18n.t("Add point at playhead");
   add.disabled = points.length >= 64;
   add.addEventListener("click", () => {
     const row = live();
@@ -10543,7 +10588,7 @@ function renderTimeline() {
     go.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
     if (space >= 170) {
       const label = document.createElement("span");
-      label.textContent = "Generate a bridge";
+      label.textContent = i18n.t("Generate a bridge");
       go.append(label);
     }
     go.addEventListener("pointerdown", (event) => event.stopPropagation());
@@ -10586,7 +10631,7 @@ function renderTimeline() {
     const mark = document.createElement("button");
     mark.className = "soft-mark drift-mark";
     mark.style.left = px(row.item.start + (itemEnd(row.item) - row.item.start) / 2) + "px";
-    mark.textContent = "Drift";
+    mark.textContent = i18n.t("Drift");
     const parts = driftReasons(found.drift);
     const first = state.project.timeline.find((item) => item.id === found.drift.root);
     mark.title = clipOf(row.item.clip).name + " has drifted from " + (first ? clipOf(first.clip).name : "the take its shot began with")
@@ -10608,7 +10653,7 @@ function renderTimeline() {
     const mark = document.createElement("button");
     mark.className = "soft-mark";
     mark.style.left = px(row.item.start + (itemEnd(row.item) - row.item.start) / 2) + "px";
-    mark.textContent = "Soft";
+    mark.textContent = i18n.t("Soft");
     const draft = row.take.quality === "draft";
     mark.title = clipOf(row.item.clip).name + " is soft next to the rest of the cut: " + Math.round(found.part * 100) + "% of its fine detail. "
       + (draft ? "It is a draft among finals: render a final." : "Its picture is smaller than the cut's, or blurred.");
@@ -12836,10 +12881,10 @@ function plainField(label, value, { area = false, type = "text", placeholder = "
   const wrap = document.createElement("label");
   wrap.className = "field";
   const title = document.createElement("span");
-  title.textContent = label;
+  title.textContent = i18n.t(label);
   const input = document.createElement(area ? "textarea" : "input");
   if (!area) input.type = type;
-  if (placeholder) input.placeholder = placeholder;
+  if (placeholder) input.placeholder = i18n.t(placeholder);
   input.autocomplete = "off";
   input.spellcheck = area;
   input.value = value ?? "";
@@ -12864,7 +12909,7 @@ function comboBox(field, names, pick) {
   const toggle = document.createElement("button");
   toggle.type = "button";
   toggle.className = "combo-toggle";
-  toggle.setAttribute("aria-label", "Show the listed models");
+  toggle.setAttribute("aria-label", i18n.t("Show the listed models"));
   toggle.tabIndex = -1;
   toggle.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg>';
   const list = document.createElement("div");
@@ -12900,7 +12945,7 @@ function comboBox(field, names, pick) {
       return row;
     });
     list.replaceChildren(...(rows.length ? rows : [Object.assign(document.createElement("p"), { className: "combo-empty",
-      textContent: names().length ? "No listed model has that in its name. Keep typing to use your own." : "Nothing listed yet. Press List models, or type a name." })]));
+      textContent: names().length ? i18n.t("No listed model has that in its name. Keep typing to use your own.") : i18n.t("Nothing listed yet. Press List models, or type a name.") })]));
   };
   const place = () => {
     const at = input.getBoundingClientRect();
@@ -13494,7 +13539,7 @@ function removeSelected() {
    done right now stays in the list, greyed, with the reason in its tip. */
 
 // One row: a label, an optional key, and what it does. "-" is a separator.
-const act = (label, run, { key = "", off = "", danger = false } = {}) => ({ label, run, key, off, danger });
+const act = (label, run, { key = "", off = "", danger = false } = {}) => ({ label: i18n.t(label), run, key, off: off ? i18n.t(off) : "", danger });
 
 function itemActions(item) {
   const clip = clipOf(item.clip);
@@ -13629,7 +13674,7 @@ function actionsAt(target, x) {
   const takeRow = target.closest("[data-take][data-clip]");
   if (takeRow) {
     const clip = clipOf(takeRow.dataset.clip), take = clip?.takes.find(t => t.id === takeRow.dataset.take);
-    if (take) return { title: clip.name + " · Take " + (clip.takes.indexOf(take) + 1), rows: [
+    if (take) return { title: i18n.t("{name} · Take {n}", { name: clip.name, n: clip.takes.indexOf(take) + 1 }), rows: [
       act("Use this take", () => { selectClip(clip.id); chooseTake(clip, take); }),
       act("Append as a separate clip", () => placeTakeAsClip(clip, take.id)),
       act("Manage takes", () => openTakeManager(clip), { off: clip.kind === "footage" && clip.takes.length === 1 ? "Keep the source take" : "" }),
@@ -13638,7 +13683,7 @@ function actionsAt(target, x) {
   const automation = target.closest("[data-automation-track]");
   if (automation) {
     const track = Number(automation.dataset.automationTrack);
-    return { title: trackName(track) + " · Track volume", rows: [
+    return { title: i18n.t("{track} · Track volume", { track: trackName(track) }), rows: [
       waveformPointAction(automation, target, x, () => editableTrack(track), trackEnvelope),
       act("Back to clip volume", () => { state.tab = "track"; openTrackVolume(track); }),
     ] };
@@ -13653,7 +13698,7 @@ function actionsAt(target, x) {
       () => state.project.timeline.find(row => row.id === item.id), row => clipEnvelope(row, take));
     selectClip(item.clip, item.id);
     if (isAudio) {
-      return { title: clipOf(item.clip).name + " · Sound", rows: [
+      return { title: i18n.t("{name} · Sound", { name: clipOf(item.clip).name }), rows: [
         ...(envelopeAction ? [envelopeAction] : []),
         act("Edit fades and volume curve", () => {
           showWorkspacePanel("inspector"); showTab("timeline");
@@ -13720,7 +13765,7 @@ function actionsAt(target, x) {
   const guide = target.closest(".mid-guide-row");
   if (guide) {
     const frame = guide.querySelector("input");
-    return { title: "Guide at frame " + frame.value, rows: [
+    return { title: i18n.t("Guide at frame {n}", { n: frame.value }), rows: [
       act("Change source frame", () => { frame.focus(); frame.select(); }),
       buttonAction(guide.querySelector("button")),
     ] };
@@ -13733,7 +13778,7 @@ function actionsAt(target, x) {
     const clip = item && clipOf(item.clip);
     const frame = Number(styleMarker.dataset.styleFrame);
     const marker = clip?.style_markers?.find(point => point.frame === frame);
-    if (marker) return { title: (marker.name || "Style") + " · frame " + frame, rows: [
+    if (marker) return { title: i18n.t("{name} · frame {n}", { name: marker.name || "Style", n: frame }), rows: [
       act("Edit style marker", () => editStyleMarker(clip, frame, item, true)),
       act("Go to marker", () => { setSource(null); seek(item.start + (frame - item.in) / speedOf(item)); }),
       act("Remove style marker", () => removeStyleMarker(clip, frame), { danger: true }),
@@ -13764,7 +13809,7 @@ function actionsAt(target, x) {
     if (summary) actions.unshift(summary);
     return { title: section?.querySelector("h3, summary")?.textContent || "Inspector",
       rows: [...actions.map(b => buttonAction(b, b === summary ? (section.open ? "Collapse section" : "Expand section") : undefined)),
-        ...(actions.length ? ["-"] : []), ...controls.map(b => buttonAction(b, "Show " + b.title))] };
+        ...(actions.length ? ["-"] : []), ...controls.map(b => buttonAction(b, i18n.t("Show {label}", { label: b.title }))) ] };
   }
   const splitter = target.closest('[role="separator"]');
   if (splitter) return { title: splitter.getAttribute("aria-label"), rows: [
@@ -13780,9 +13825,9 @@ function actionsAt(target, x) {
 }
 
 function buttonAction(button, override) {
-  const label = typeof override === "string" ? override : button.getAttribute("aria-label")
+  const label = typeof override === "string" ? i18n.t(override) : button.getAttribute("aria-label")
     || button.querySelector("b")?.textContent || button.textContent.trim() || button.title;
-  return act(label, () => button.click(), { off: button.disabled ? button.title || "Unavailable for this selection" : "" });
+  return act(label, () => button.click(), { off: button.disabled ? button.title || i18n.t("Unavailable for this selection") : "" });
 }
 const byId = (id, label) => buttonAction($(id), label);
 
@@ -13820,7 +13865,7 @@ function openContextMenu(found, x, y, host, keyboard = false) {
   menu.scrollTop = 0;
   const head = document.createElement("p");
   head.className = "context-title";
-  head.textContent = found.title;
+  head.textContent = i18n.t(found.title);
   menu.replaceChildren(head, ...found.rows.map((row) => {
     if (row === "-") return Object.assign(document.createElement("hr"), { className: "context-rule" });
     const button = document.createElement("button");
@@ -16068,7 +16113,7 @@ $("tlContent").addEventListener("pointerdown", (event) => {
   if (event.target.classList.contains("extra") && event.target.classList.contains("lane")) selectClip(null);
 });
 // A menu opens under its button, or over it when the window is short, and closes once something is chosen.
-for (const [button, id] of [["generate", "generateMenu"], ["castAdd", "castMenu"], ["projectMore", "projectMenu"], ["renderMenuButton", "renderMenu"], ["readLang", "readLangMenu"]]) {
+for (const [button, id] of [["generate", "generateMenu"], ["castAdd", "castMenu"], ["projectMore", "projectMenu"], ["renderMenuButton", "renderMenu"], ["readLang", "readLangMenu"], ["uiLang", "uiLangMenu"]]) {
   const menu = $(id);
   menu.addEventListener("toggle", (event) => {
     if (event.newState !== "open") return;
@@ -16095,17 +16140,35 @@ $("checksPanel").addEventListener("toggle", (event) => {
 // The display-language switch beside the checks chip: what the fields show, as written or as their cached
 // translation. Chinese is filled on demand: switching the display to Chinese asks the model for the Chinese
 // of every field written in another language.
-const READ_LABELS = { original: "As written", zh: "中文", en: "English" };
+function readLangLabel() {
+  const language = readlang.settings().language;
+  return language === "original" ? i18n.t("As written") : language === "zh" ? "中文" : "English";
+}
 function setReadLanguage(language) {
   const current = readlang.saveSettings(language);
-  $("readLang").textContent = READ_LABELS[current];
+  $("readLang").textContent = readLangLabel();
   renderAll();
   if (current === "zh") fillTranslations("zh", true);
 }
 $("readLangOriginal").addEventListener("click", () => setReadLanguage("original"));
 $("readLangZh").addEventListener("click", () => setReadLanguage("zh"));
 $("readLangEn").addEventListener("click", () => setReadLanguage("en"));
-$("readLang").textContent = READ_LABELS[readlang.settings().language];
+$("readLang").textContent = readLangLabel();
+// The shell language: the labels the interface itself wears. It never touches the translation
+// cache (readlang) or the other way round; switching re-labels the static page and redraws.
+const UI_LABELS = { en: "English", zh: "中文" };
+function setUiLanguage(language) {
+  const current = i18n.saveSettings(language);
+  $("uiLang").textContent = UI_LABELS[current];
+  $("readLang").textContent = readLangLabel();
+  i18n.applyStatic();
+  renderAll();
+  if (panelDialog) drawPanelDialog();
+}
+$("uiLangEn").addEventListener("click", () => setUiLanguage("en"));
+$("uiLangZh").addEventListener("click", () => setUiLanguage("zh"));
+$("uiLang").textContent = UI_LABELS[i18n.current()];
+i18n.applyStatic();
 $("remove").addEventListener("click", removeSelected);
 $("zoom").addEventListener("input", (event) => setZoom(Number(event.target.value)));
 $("tlScroll").addEventListener("wheel", (event) => {
